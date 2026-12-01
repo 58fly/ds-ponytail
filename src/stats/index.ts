@@ -12,7 +12,7 @@ import type { Context } from '@deepseek-ai/cordis';
 
 import type { RuntimeMode } from '../l0/mode.js';
 import { StatsStore } from './store.js';
-import type { StatsSink, StatsView } from './types.js';
+import type { StatsSink, ProjectRef, StatsView } from './types.js';
 
 /** 本插件在宿主里的稳定标识，用作 logger scope。 */
 const LOGGER_SCOPE = 'ponytail-58fly';
@@ -65,11 +65,11 @@ export function installStats(ctx: Context): StatsHandle {
 
   return {
     sink: {
-      onTurn: (mode: RuntimeMode) => {
-        bump(() => store.bump('managedTurns', { mode }));
+      onTurn: (mode: RuntimeMode, project?: ProjectRef) => {
+        bump(() => store.bump('managedTurns', { mode, project }));
       },
-      onInject: (text: string) => {
-        bump(() => store.bump('injections', { bytes: utf8Bytes(text) }));
+      onInject: (text: string, project?: ProjectRef) => {
+        bump(() => store.bump('injections', { bytes: utf8Bytes(text), project }));
       },
     },
     snapshot: () => store.snapshot(),

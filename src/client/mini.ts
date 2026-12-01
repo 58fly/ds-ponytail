@@ -7,6 +7,7 @@
  * @module
  */
 import { RUNTIME_MODES, type RuntimeMode } from '../l0/mode.js';
+import type { ProjectBucket } from '../stats/types.js';
 
 /** 堆叠条的一段。 */
 export interface ModeSlice {
@@ -77,4 +78,71 @@ export function bandRow(label: string, center: number, range: readonly [number, 
   const left = axisPercent(Math.min(range[0], range[1]));
   const right = axisPercent(Math.max(range[0], range[1]));
   return { label, center: mid, band: [left, right] };
+}
+
+/** 项目排行的一行。 */
+export interface ProjectRow {
+  /** 项目名（cwd 最后一段）。 */
+  readonly key: string;
+  /** 完整路径，悬停/读屏用；未知项目为 null。 */
+  readonly path: string | null;
+  /** 受管轮次：这个项目里 ponytail 参与过的轮数。 */
+  readonly count: number;
+  /** 条长占最大值多少，0–100。最大值那行是 100。 */
+  readonly share: number;
+  /** 切档次数；为 0 时是空串。 */
+  readonly detail: string;
+}
+
+/** 项目排行的结果：前几行 + 剩下多少个。 */
+export interface ProjectRanking {
+  /** 要画的行，最多 `limit` 条。 */
+  readonly rows: readonly ProjectRow[];
+  /** 没画出来的项目数。 */
+  readonly rest: number;
+  /** 没画出来的那些行的合计（受管轮次）。 */
+  readonly restSum: number;
+}
+
+/**
+ * 把项目分桶折成可画的排行。
+ *
+ * **排序键是受管轮次，不是注入次数**。这里踩过一次坑：早期按 `injections`
+ * 排，但注入只在**档位变化**时发生（`prestep.ts` 里 `current !== announcedMode`
+ * 才发通知），正常用起来一个项目可能跑几百轮也不切档，于是排行榜上除当前项目
+ * 外全是 0，看着像插件没生效。真正每轮都发生的是受管轮次——ponytail 的
+ * system prompt 段每轮都在上下文里，那才是「起了多少次作用」。
+ * 注入次数降级为 `detail`，说明「其中有多少轮是切换档位触发的重述」。
+ *
+ * **条长按最大值归一，不按总和**：排行要回答「谁最多」，按总和归一会让
+ * 第二名只有第一名的零头时整条几乎看不见。
+ * @param projects - 快照里的项目表。
+ * @param limit - 最多画几行。
+ * @returns 排行；空表时 `rows` 为空。
+ */
+export function projectRanking(
+  projects: readonly ProjectBucket[],
+  limit = 5,
+): ProjectRanking {
+  const sorted = [...projects].sort(
+    (a, b) => b.managedTurns - a.managedTurns || a.key.localeCompare(b.key),
+  );
+
+  const head = sorted.slice(0, limit);
+  const max = head.length === 0 ? 0 : Math.max(...head.map((row) => row.managedTurns));
+  const rows = head.map((row) => ({
+    key: row.key,
+    path: row.path,
+    count: row.managedTurns,
+    share: max <= 0 ? 0 : (row.managedTurns / max) * 100,
+    // count 已经是轮次，这里只补轮次之外的增量信息：切档重述了几次。
+    detail: row.injections === 0 ? '' : '注入 ' + String(row.injections),
+  }));
+
+  const tail = sorted.slice(limit);
+  return {
+    rows,
+    rest: tail.length,
+    restSum: tail.reduce((sum, row) => sum + row.managedTurns, 0),
+  };
 }

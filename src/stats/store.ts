@@ -15,7 +15,15 @@
  * 于是计数只在本次宿主运行期内累计，重启清零——这是诚实的边界，不是缺陷。
  */
 import { RUNTIME_MODES, type RuntimeMode } from '../l0/mode.js';
-import type { CounterKey, StatsView } from './types.js';
+import {
+  MAX_PROJECTS,
+  OVERFLOW_PROJECT_KEY,
+  UNKNOWN_PROJECT_KEY,
+  type CounterKey,
+  type ProjectBucket,
+  type ProjectRef,
+  type StatsView,
+} from './types.js';
 
 /** 计数入口的参数。`bytes` 只对注入类键有意义。 */
 export interface BumpOptions {
@@ -23,6 +31,17 @@ export interface BumpOptions {
   readonly mode?: RuntimeMode;
   /** 注入正文的 UTF-8 字节数。 */
   readonly bytes?: number;
+  /** 本步所属项目；缺省并进 `(unknown)`。 */
+  readonly project?: ProjectRef;
+}
+
+/** 可变的项目桶（对外只暴露只读的 {@link ProjectBucket}）。 */
+interface MutableBucket {
+  key: string;
+  path: string | null;
+  managedTurns: number;
+  injections: number;
+  injectedBytes: number;
 }
 
 /** 计数器。不认识「档位从哪来」「命令叫什么」，于是可以零宿主依赖地单测。 */
@@ -33,6 +52,7 @@ export class StatsStore {
   #turnsByMode: Record<RuntimeMode, number> = { off: 0, lite: 0, full: 0, ultra: 0 };
   #modeSwitches = 0;
   #commandCalls = 0;
+  #projects = new Map<string, MutableBucket>();
   #firstAt: number | null = null;
   #lastAt: number | null = null;
   #revision = 0;
@@ -40,18 +60,24 @@ export class StatsStore {
   /**
    * 计一次数。永不抛。
    * @param key - 计数键。
-   * @param options - 档位与字节数。
+   * @param options - 档位、字节数与项目。
    */
   bump(key: CounterKey, options: BumpOptions = {}): void {
     switch (key) {
       case 'managedTurns':
         this.#managedTurns += 1;
         this.#turnsByMode[sanitizeMode(options.mode)] += 1;
+        this.#bucketOf(options.project).managedTurns += 1;
         break;
-      case 'injections':
+      case 'injections': {
+        const bytes = sanitizeBytes(options.bytes);
         this.#injections += 1;
-        this.#injectedBytes += sanitizeBytes(options.bytes);
+        this.#injectedBytes += bytes;
+        const bucket = this.#bucketOf(options.project);
+        bucket.injections += 1;
+        bucket.injectedBytes += bytes;
         break;
+      }
       case 'injectedBytes':
         this.#injectedBytes += sanitizeBytes(options.bytes);
         break;
@@ -71,13 +97,14 @@ export class StatsStore {
   /** 当前快照。新对象，调用方可随意序列化。 */
   snapshot(): StatsView {
     return {
-      version: 1,
+      version: 2,
       managedTurns: this.#managedTurns,
       injections: this.#injections,
       injectedBytes: this.#injectedBytes,
       turnsByMode: { ...this.#turnsByMode },
       modeSwitches: this.#modeSwitches,
       commandCalls: this.#commandCalls,
+      projects: this.#projectRows(),
       firstAt: this.#firstAt,
       lastAt: this.#lastAt,
       revision: this.#revision,
@@ -92,9 +119,52 @@ export class StatsStore {
     this.#turnsByMode = { off: 0, lite: 0, full: 0, ultra: 0 };
     this.#modeSwitches = 0;
     this.#commandCalls = 0;
+    this.#projects.clear();
     this.#firstAt = null;
     this.#lastAt = null;
     this.#revision = 0;
+  }
+
+  /**
+   * 取（必要时新建）一个项目桶。永不抛。
+   *
+   * 上限是 {@link MAX_PROJECTS}：超出后新键并进 `(other)`，于是「还有别的
+   * 项目」这件事仍然可见。已存在的键不受上限影响——先出现的项目有权继续长大，
+   * 否则一个高频项目会被后来的长尾挤掉，那是更难解释的失真。
+   * @param project - 项目身份；缺省并进 `(unknown)`。
+   * @returns 可变的桶。
+   */
+  #bucketOf(project: ProjectRef | undefined): MutableBucket {
+    const key = typeof project?.key === 'string' && project.key !== '' ? project.key : UNKNOWN_PROJECT_KEY;
+    const existing = this.#projects.get(key);
+    if (existing !== undefined) return existing;
+    const path = typeof project?.path === 'string' ? project.path : null;
+    if (this.#projects.size >= MAX_PROJECTS && key !== UNKNOWN_PROJECT_KEY && key !== OVERFLOW_PROJECT_KEY) {
+      return this.#bucketOf({ key: OVERFLOW_PROJECT_KEY, path: null });
+    }
+    const created: MutableBucket = { key, path, managedTurns: 0, injections: 0, injectedBytes: 0 };
+    this.#projects.set(key, created);
+    return created;
+  }
+
+  /**
+   * 把内部桶折成只读行并按注入次数降序。
+   *
+   * 排序键是 `injections` 而不是 `managedTurns`：用户要看的是「ponytail 在
+   * 哪个项目里真的开口了」，而 off 档位下的轮次不注入任何东西。
+   * 同次数按 key 升序，保证两次快照的顺序稳定（否则 UI 会莫名跳动）。
+   * @returns 只读行数组，空计数器时为 `[]`。
+   */
+  #projectRows(): readonly ProjectBucket[] {
+    return [...this.#projects.values()]
+      .sort((a, b) => b.injections - a.injections || a.key.localeCompare(b.key))
+      .map((bucket) => ({
+        key: bucket.key,
+        path: bucket.path,
+        managedTurns: bucket.managedTurns,
+        injections: bucket.injections,
+        injectedBytes: bucket.injectedBytes,
+      }));
   }
 }
 

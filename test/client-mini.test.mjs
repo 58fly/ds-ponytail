@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BAND_MAX, BAND_MIN, axisPercent, bandRow, modeSlices } from '../lib/client/mini.js';
+import { BAND_MAX, BAND_MIN, axisPercent, bandRow, modeSlices, projectRanking } from '../lib/client/mini.js';
 
 test('堆叠条按真实比例分段，总和为 100', () => {
   const slices = modeSlices({ off: 12, lite: 38, full: 71, ultra: 7 });
@@ -62,4 +62,61 @@ test('没有区间时只留中点', () => {
   const row = bandRow('轮次', -0.22, null);
   assert.equal(row.band, null);
   assert.equal(row.center, axisPercent(-0.22));
+});
+
+// ── 项目排行 ──────────────────────────────────────────────────────────────
+const bucket = (key, managedTurns, injections, path = '/w/' + key) => ({
+  key, path, managedTurns, injections, injectedBytes: 0,
+});
+
+test('项目排行：恒按受管轮次降序，条长按第一名归一', () => {
+  const ranking = projectRanking([
+    bucket('b', 30, 20),
+    bucket('a', 71, 68),
+    bucket('c', 5, 0),
+  ]);
+  assert.deepEqual(ranking.rows.map((row) => row.key), ['a', 'b', 'c']);
+  assert.equal(ranking.rows[0].count, 71, '排的是轮次，不是注入');
+  assert.equal(ranking.rows[0].share, 100, '第一名条长满格');
+  assert.ok(Math.abs(ranking.rows[1].share - (30 / 71) * 100) < 1e-9);
+});
+
+test('项目排行：注入次数退成行尾补充，为 0 时是空串', () => {
+  const ranking = projectRanking([bucket('a', 30, 7), bucket('b', 20, 0)]);
+  assert.equal(ranking.rows[0].detail, '注入 7');
+  assert.equal(ranking.rows[1].detail, '', '没切过档就不占位');
+});
+
+test('项目排行：轮次相同则按注入多的在前', () => {
+  // 曾经这里是「按注入排」，那会让 300 轮 0 注入的项目掉到最后，看着像没生效。
+  const ranking = projectRanking([bucket('a', 300, 0), bucket('b', 3, 2)]);
+  assert.deepEqual(ranking.rows.map((row) => row.key), ['a', 'b']);
+  assert.equal(ranking.rows[0].share, 100);
+});
+
+test('项目排行：limit 之外折成 rest 与 restSum，口径是轮次', () => {
+  const projects = [10, 9, 8, 7, 6, 5, 4].map((n) => bucket('p' + String(n), n, n));
+  const ranking = projectRanking(projects, 5);
+  assert.equal(ranking.rows.length, 5);
+  assert.equal(ranking.rest, 2);
+  assert.equal(ranking.restSum, 5 + 4, '剩下两个的轮次合计');
+});
+
+test('项目排行：空表给空行，不抛', () => {
+  const ranking = projectRanking([]);
+  assert.deepEqual(ranking.rows, []);
+  assert.equal(ranking.rest, 0);
+  assert.equal(ranking.restSum, 0);
+});
+
+test('项目排行：同数时按 key 升序，顺序稳定', () => {
+  const ranking = projectRanking([bucket('zeta', 5, 5), bucket('alpha', 5, 5)]);
+  assert.deepEqual(ranking.rows.map((row) => row.key), ['alpha', 'zeta']);
+});
+
+test('项目排行：不修改入参数组', () => {
+  const projects = [bucket('b', 1, 1), bucket('a', 9, 9)];
+  const before = projects.map((row) => row.key);
+  projectRanking(projects);
+  assert.deepEqual(projects.map((row) => row.key), before);
 });

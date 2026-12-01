@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Ponytail 设置页 · 四方向草图（按项目口径）</title>
+<style>
+:root{
+  --bg1:#fff; --bg2:#f7f7f8; --bg3:#efeff1; --l3:#e3e3e6;
+  --pri:#17181a; --sec:#6b6f76; --ter:#9aa0a6;
+  --biz:#3d6ef5;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --sans:-apple-system,"SF Pro Text","PingFang SC",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:#e8e8ea;font-family:var(--sans);color:var(--pri);-webkit-font-smoothing:antialiased}
+.grid{display:grid;grid-template-columns:520px 520px;gap:18px;justify-content:center;align-items:start}
+.cell{background:var(--bg1);border:.5px solid var(--l3);border-radius:10px;padding:16px 16px 18px}
+.tag{font:11px/16px var(--mono);color:var(--sec);margin:0 0 14px;display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.tag b{color:var(--pri);font:600 12px/16px var(--sans)}
+.tag i{font-style:normal;color:var(--ter)}
+.tag em{font-style:normal;color:var(--biz);font:11px/16px var(--mono)}
+hr{border:none;border-top:.5px solid var(--l3);margin:14px 0}
+h2.t{font:600 18px/24px var(--sans);margin:0}
+
+/* ── 共用：档位分段控件 ───────────────────── */
+.seg{display:flex;gap:1px;background:var(--bg3);padding:2px;border-radius:7px}
+.seg span{flex:1;text-align:center;font:12px/20px var(--sans);padding:3px 0;border-radius:5px;color:var(--sec)}
+.seg span.on{background:var(--bg1);font-weight:600;color:var(--pri);box-shadow:0 0 0 .5px var(--l3)}
+
+/* ── A：在场刻度 ───────────────────────────── */
+.a-num{font:600 56px/58px var(--mono);letter-spacing:-2.4px;font-variant-numeric:tabular-nums}
+.a-unit{font:12px/18px var(--sans);color:var(--sec);margin-top:2px}
+.a-ruler{margin:18px 0 0;display:block;width:100%}
+.a-cap{font:11px/17px var(--mono);color:var(--ter);margin-top:7px}
+.a-meta{font:12px/18px var(--mono);color:var(--sec);margin-top:12px;font-variant-numeric:tabular-nums}
+.a-h{font:600 13px/20px var(--sans);margin:0 0 8px}
+.a-band{display:grid;grid-template-columns:44px 1fr 46px;gap:8px;align-items:center;margin-top:5px;font:11px/16px var(--mono)}
+.a-band .lbl{color:var(--sec)}
+.a-band .val{text-align:right;color:var(--sec)}
+.a-band svg{display:block;width:100%;height:12px}
+.a-cav{font:10px/16px var(--mono);color:var(--ter);margin-top:8px}
+.a-line{display:flex;align-items:center;gap:8px;font:12px/20px var(--sans);margin-top:8px;color:var(--sec)}
+.a-line b{color:var(--pri);font-weight:600}
+.a-line .dot{width:7px;height:7px;border-radius:50%;background:var(--biz);flex:none}
+.a-line .dot.g{background:transparent;border:1.5px solid var(--l3)}
+
+/* ── B：束紧的线 ───────────────────────────── */
+.b-wrap{position:relative;padding-left:26px}
+.b-wrap::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--l3);border-radius:1px}
+.b-node{position:relative;margin-bottom:20px}
+.b-node::before{content:"";position:absolute;left:-21px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--bg1);border:2px solid var(--biz)}
+.b-node.dim::before{border-color:var(--l3);border-width:1.5px}
+.b-t{font:600 12px/18px var(--sans);color:var(--sec);letter-spacing:.02em;margin:0 0 8px;text-transform:lowercase}
+.b-big{font:600 34px/38px var(--mono);letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.b-big small{font:600 15px/20px var(--mono);color:var(--sec);letter-spacing:0;margin-left:6px}
+/* 四档 = 四段等宽竖条，段内横刻线数 = 束紧度（off 0 / lite 1 / full 2 / ultra 3）。
+   选中段升到实心并垂一个结。off 段画成断开的线：真空档没有浓度。 */
+/* 「束紧」的字面画法：同样多的横线，档位越高挤得越近。
+   lite 2 条间距 14、full 3 条间距 7、ultra 4 条间距 3；off 是一条虚线，没有实线。 */
+.b-ruler{display:flex;gap:6px;margin-top:4px;align-items:stretch}
+.b-seg{flex:1;position:relative;height:56px;display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+.b-seg i{display:block;height:2px;background:var(--biz);border-radius:1px}
+.b-seg.off i{background:var(--l3)}
+.b-seg.lite{gap:14px}
+.b-seg.lite i{opacity:.45}
+.b-seg.full{gap:7px}
+.b-seg.full i{opacity:.75}
+.b-seg.ultra{gap:3px}
+.b-seg.ultra i{opacity:1}
+.b-seg.off{justify-content:center}
+.b-seg.off::before{content:"";display:block;height:2px;background:repeating-linear-gradient(90deg,var(--l3) 0 6px,transparent 6px 11px)}
+.b-seg em{position:absolute;bottom:-2px;left:0;right:0;font:11px/16px var(--mono);color:var(--ter);font-style:normal;text-align:center}
+.b-seg.on em{color:var(--pri);font-weight:600}
+.b-seg.on::after{content:"";position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:var(--biz)}
+.b-seg.off.on::after{background:var(--l3)}
+.b-break{display:none}
+.b-legend{font:11px/17px var(--mono);color:var(--ter);margin-top:18px}
+.b-row{display:flex;justify-content:space-between;font:12px/19px var(--mono);color:var(--sec);margin-top:3px;font-variant-numeric:tabular-nums}
+.b-row b{color:var(--pri);font-weight:600}
+/* 项目结：结的粗细 = 轮次 */
+.b-proj{display:grid;grid-template-columns:96px 1fr 40px;gap:8px;align-items:center;font:11px/17px var(--mono);margin-top:6px}
+.b-proj .nm{color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-proj .bar{height:2px;background:var(--biz);border-radius:1px}
+.b-proj .bar.zero{background:var(--l3)}
+.b-proj .n{text-align:right;color:var(--pri);font-variant-numeric:tabular-nums}
+
+/* ── C：数字仪表 ───────────────────────────── */
+.c-hero{display:grid;grid-template-columns:1fr 128px;gap:16px;align-items:center;margin-top:2px}
+.c-num{font:600 44px/46px var(--mono);letter-spacing:-1.8px;font-variant-numeric:tabular-nums}
+.c-lbl{font:12px/18px var(--sans);color:var(--sec);margin-top:1px}
+.c-ringwrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.c-ringt{font:11px/15px var(--mono);color:var(--sec);text-align:right}
+.c-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg3);margin-top:18px}
+.c-bar i{display:block;height:100%;background:var(--biz)}
+.c-bar i.off{background:var(--l3)}
+.c-legend{display:flex;gap:12px;font:11px/17px var(--mono);color:var(--ter);margin-top:7px;flex-wrap:wrap}
+.c-legend b{color:var(--pri);font-weight:600}
+.c-misc{font:12px/18px var(--mono);color:var(--sec);margin-top:10px}
+.c-sec{font:600 13px/20px var(--sans);margin:0 0 8px}
+.c-fold{display:flex;justify-content:space-between;align-items:center;font:12px/20px var(--sans);color:var(--sec);padding:7px 0;border-top:.5px solid var(--l3)}
+.c-fold b{color:var(--pri);font-weight:600}
+.c-fold .caret{color:var(--ter);font:11px/16px var(--mono)}
+/* 项目排行（C 的主角块） */
+.c-proj{display:grid;grid-template-columns:92px 1fr 46px;gap:8px;align-items:center;font:11px/18px var(--mono);margin-top:5px}
+.c-proj .nm{color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-proj .trk{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.c-proj .trk i{display:block;height:100%;background:var(--biz);opacity:.72}
+.c-proj .n{text-align:right;color:var(--pri);font-variant-numeric:tabular-nums}
+
+/* ── D：融合 ───────────────────────────────── */
+.d-num{font:600 40px/42px var(--mono);letter-spacing:-1.6px;font-variant-numeric:tabular-nums}
+.d-top{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+.d-top .frac{font:12px/18px var(--mono);color:var(--sec)}
+.d-rule{margin:13px 0 0;display:block;width:100%}
+.d-h2{font:600 12px/18px var(--sans);color:var(--sec);margin:0 0 6px}
+.d-row{display:flex;justify-content:space-between;align-items:center;font:12px/20px var(--sans);color:var(--sec);padding:6px 0;border-top:.5px solid var(--l3)}
+.d-row b{color:var(--pri);font-weight:600}
+.d-sub{font:11px/16px var(--mono);color:var(--ter)}
+</style>
+</head>
+<body>
+<div class="grid" id="wrap"></div>
+<script>
+/* ── 共享数据（全部来自 StatsView 的真实字段形状，口径已改成「受管轮次」） ──
+   受管轮次 128；四档 12/38/71/7 → 非 off = 116；注入只在切档时发生，共 7 次。 */
+const D = {
+  managedTurns: 128, activeTurns: 116, injections: 7, injectedBytes: 8600,
+  byMode: { off: 12, lite: 38, full: 71, ultra: 7 },
+  switches: 7, commands: 21,
+  projects: [
+    { key: 'dsh-ponytail', turns: 71, inj: 5 },
+    { key: 'OpcRpt_Ser',   turns: 38, inj: 2 },
+    { key: 'Mole_cr',      turns: 12, inj: 0 },
+    { key: 'Qspace-cr',    turns: 5,  inj: 0 },
+    { key: 'dsh-stack',    turns: 2,  inj: 0 },
+  ],
+  bands: [
+    { label: '输出', center: -.45, from: -.54, to: -.35 },
+    { label: '成本', center: -.26, from: -.36, to: -.16 },
+    { label: '耗时', center: -.41, from: -.49, to: -.32 },
+  ],
+};
+const MODES = ['off', 'lite', 'full', 'ultra'];
+const maxTurns = Math.max(...D.projects.map(p => p.turns));
+
+/* A 的尺：按项目分段，每段宽度 = 该项目轮次占比，段内刻线 = 轮次。
+   这样一把尺同时回答「一共管了多少轮」和「哪几个项目在管」。 */
+function projectRuler(w, h) {
+  const parts = [];
+  parts.push(`<line x1="0" y1="${h - 1}" x2="${w}" y2="${h - 1}" stroke="var(--l3)" stroke-width="1"/>`);
+  let x = 0;
+  D.projects.forEach((p, pi) => {
+    const segW = (p.turns / D.managedTurns) * w;
+    // 段分隔线：项目之间的界线
+    if (pi > 0) {
+      parts.push(`<line x1="${x.toFixed(1)}" y1="${h * 0.28}" x2="${x.toFixed(1)}" y2="${h - 1}" stroke="var(--pri)" stroke-width="1" opacity=".22"/>`);
+    }
+    // 段内刻线：每轮一根，段太密时按比例减
+    const step = Math.max(1, Math.ceil(p.turns / Math.max(2, segW / 5)));
+    for (let i = 0; i < p.turns; i += step) {
+      const cx = x + ((i + 0.5) / p.turns) * segW;
+      const major = pi === 0;
+      const hh = major ? h * 0.52 : h * 0.30;
+      parts.push(`<line x1="${cx.toFixed(1)}" y1="${h - 1}" x2="${cx.toFixed(1)}" y2="${(h - 1 - hh).toFixed(1)}" stroke="${major ? 'var(--biz)' : 'var(--sec)'}" stroke-width="${major ? 1.5 : 1}" opacity="${major ? .9 : .45}"/>`);
+    }
+    // 段尾项目名：段宽不够就只画引线，不叠字（Mole_cr / Qspace-cr / dsh-stack 三段挨太近）
+    const short = p.key.length > 10 ? p.key.slice(0, 9) + '…' : p.key;
+    const need = short.length * 5.6 + 4;
+    if (segW >= need) {
+      parts.push(`<text x="${(x + segW / 2).toFixed(1)}" y="${h + 13}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--ter)">${short}</text>`);
+    } else {
+      // 窄段：只画一根 3px 引线，名字统一挪到下面的图例里
+      parts.push(`<line x1="${(x + segW / 2).toFixed(1)}" y1="${h + 4}" x2="${(x + segW / 2).toFixed(1)}" y2="${h + 8}" stroke="var(--l3)" stroke-width="1"/>`);
+    }
+    x += segW;
+  });
+  return `<svg class="a-ruler" viewBox="0 0 ${w} ${h + 20}" role="img"
+    aria-label="按项目分段的刻度尺：${D.projects.map(p => p.key + ' ' + p.turns + ' 轮').join('，')}">${parts.join('')}</svg>`;
+}
+
+function band(b) {
+  const ax = (v) => ((v + .6) / .6) * 200;
+  const x1 = ax(b.from), x2 = ax(b.to), xc = ax(b.center);
+  return `<div class="a-band"><span class="lbl">${b.label}</span>
+    <svg viewBox="0 0 200 12" preserveAspectRatio="none">
+      <line x1="0" y1="6" x2="200" y2="6" stroke="var(--l3)"/>
+      <rect x="${x1.toFixed(1)}" y="2.5" width="${(x2 - x1).toFixed(1)}" height="7" rx="3.5" fill="var(--biz)" opacity=".28"/>
+      <line x1="${xc.toFixed(1)}" y1="1" x2="${xc.toFixed(1)}" y2="11" stroke="var(--biz)" stroke-width="2"/>
+    </svg>
+    <span class="val">${Math.round(b.center * 100)}%</span></div>`;
+}
+
+/* ══ A 在场刻度 ═════════════════════════════ */
+const A = `
+<p class="tag"><b>A 在场刻度</b><i>The Ruler</i><em>主角：一把按项目分段的尺</em></p>
+<h2 class="t" style="margin-bottom:14px">Ponytail</h2>
+<div class="a-num">${D.managedTurns}</div>
+<div class="a-unit">轮受管 · 其中 ${D.injections} 次因切档重述了一遍</div>
+${projectRuler(488, 64)}
+<div class="a-cap">每一段是一个项目，宽度 = 该项目轮次；竖刻线 = 轮次。窄段只画引线：Mole_cr 12 · Qspace-cr 5 · dsh-stack 2</div>
+<div class="a-meta">${(D.injectedBytes / 1024).toFixed(1)} KB · ${D.switches} 切档 · ${D.commands} 命令 · 数据截至 19:04</div>
+<hr>
+<div class="a-h">档位</div>
+<div class="seg">${MODES.map(m => `<span class="${m === 'full' ? 'on' : ''}">${m}</span>`).join('')}</div>
+<div class="a-line"><span class="dot"></span><b>full</b> 生效 · 来自配置文件</div>
+<div class="a-line"><span class="dot g"></span>环境变量 未设置 · 内置默认 full 未轮到</div>
+<hr>
+<div class="a-h">省下的量</div>
+${D.bands.map(band).join('')}
+<div class="a-cav">上游基准，非本机测量 · 轴 −60% → 0</div>
+`;
+
+/* ══ B 束紧的线 ═════════════════════════════ */
+const seg = (mode) => {
+  const marks = { off: 0, lite: 2, full: 3, ultra: 4 }[mode];
+  const bars = Array.from({ length: marks }, () => '<i></i>').join('');
+  return `<div class="b-seg ${mode} ${mode === 'full' ? 'on' : ''}">${bars}
+    ${mode === 'off' ? '<span class="b-break"></span>' : ''}
+    <em>${mode}</em></div>`;
+};
+const B = `
+<p class="tag"><b>B 束紧的线</b><i>The Strand</i><em>主角：一根线串起项目</em></p>
+<div class="b-wrap">
+  <div class="b-node">
+    <p class="b-t">ponytail · 收得多紧</p>
+    <div class="b-ruler">${MODES.map(seg).join('')}</div>
+    <div class="b-legend">四段 = 四档 · 档位越高横线挤得越紧（间距 14 / 7 / 3） · 选中段垂结</div>
+  </div>
+  <div class="b-node hollow">
+    <p class="b-t">管了多少轮</p>
+    <div class="b-big">${D.managedTurns}<small>轮 · 切档 ${D.injections} 次</small></div>
+    <div class="b-row"><span>非 off</span><b>${D.activeTurns} / ${D.managedTurns}</b></div>
+    <div class="b-row"><span>注入字节 / 命令</span><b>${(D.injectedBytes / 1024).toFixed(1)} KB / ${D.commands}</b></div>
+  </div>
+  <div class="b-node">
+    <p class="b-t">哪几个项目在线</p>
+    ${D.projects.map(p => `<div class="b-proj">
+      <span class="nm">${p.key}</span>
+      <span class="bar${p.turns === 0 ? ' zero' : ''}" style="width:${(p.turns / maxTurns * 100).toFixed(1)}%"></span>
+      <span class="n">${p.turns}</span></div>`).join('')}
+    <div class="b-legend">线长 = 轮次 · 灰线 = 该档不注入也照跑</div>
+  </div>
+  <div class="b-node dim">
+    <p class="b-t">谁在生效 · 省下的量（上游基准）</p>
+    <div class="b-row"><span>生效档</span><b>full ← 配置文件</b></div>
+    <div class="b-row"><span>输出 / 成本 / 耗时</span><b>−45% / −26% / −41%</b></div>
+  </div>
+</div>
+`;
+
+/* ══ C 数字仪表 ═════════════════════════════ */
+const C = `
+<p class="tag"><b>C 数字仪表</b><i>The Meter</i><em>主角：数字 + 项目排行条</em></p>
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+  <h2 class="t">Ponytail</h2>
+  <span style="font:11px/16px var(--mono);color:var(--ter)">19:04</span>
+</div>
+<div class="c-hero">
+  <div>
+    <div class="c-num">${D.managedTurns}</div>
+    <div class="c-lbl">轮受管 · ${D.injections} 次切档重述</div>
+  </div>
+  <div class="c-ringwrap">
+    <svg width="64" height="64" role="img" aria-label="在管轮次占比 ${Math.round(D.activeTurns / D.managedTurns * 100)}%">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="var(--l3)" stroke-width="8"/>
+      <circle cx="32" cy="32" r="28" fill="none" stroke="var(--biz)" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="${(175.93 * D.activeTurns / D.managedTurns).toFixed(2)} 175.93" transform="rotate(-90 32 32)"/>
+      <text x="32" y="36" text-anchor="middle" font-size="12" font-weight="600" fill="var(--pri)">${Math.round(D.activeTurns / D.managedTurns * 100)}%</text>
+    </svg>
+    <div class="c-ringt">${D.activeTurns} / ${D.managedTurns}</div>
+  </div>
+</div>
+<div class="c-bar">${MODES.map(m => `<i class="${m}" style="flex:${D.byMode[m]};opacity:${m === 'off' ? 1 : { lite: .32, full: .62, ultra: 1 }[m]}"></i>`).join('')}</div>
+<div class="c-legend">${MODES.map(m => `${m} <b>${D.byMode[m]}</b>`).join(' · ')}</div>
+<hr>
+<p class="c-sec">按项目 · 受管轮次</p>
+${D.projects.map(p => `<div class="c-proj">
+  <span class="nm">${p.key}</span>
+  <span class="trk"><i style="width:${(p.turns / maxTurns * 100).toFixed(1)}%"></i></span>
+  <span class="n">${p.turns}</span></div>`).join('')}
+<div class="c-misc">${(D.injectedBytes / 1024).toFixed(1)} KB · ${D.switches} 切档 · ${D.commands} 命令</div>
+<hr>
+<p class="c-sec">档位</p>
+<div class="seg">${MODES.map(m => `<span class="${m === 'full' ? 'on' : ''}">${m}</span>`).join('')}</div>
+<div class="c-fold"><span><b>full</b> ← 配置文件 · 环境变量未设置</span><span class="caret">展开 ▾</span></div>
+<div class="c-fold"><span>省下的量 · 上游基准 −45% / −26% / −41%</span><span class="caret">展开 ▾</span></div>
+`;
+
+/* ══ D 融合 ═════════════════════════════════ */
+const D4 = `
+<p class="tag"><b>D 融合</b><i>A 的分段尺 + C 的字阶与折叠纪律</i></p>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+  <h2 class="t" style="margin:0">Ponytail</h2>
+  <span style="font:11px/16px var(--mono);color:var(--ter)">19:04</span>
+</div>
+<div class="d-top"><span class="d-num">${D.managedTurns}</span><span class="frac">轮受管</span></div>
+<div class="d-sub">${D.projects.length} 个项目在线 · 切档 ${D.injections} 次 · 这一页唯一的主角</div>
+${projectRuler(488, 52)}
+<div class="a-cap">每一段 = 一个项目 · 竖刻线 = 轮次 · 窄段只画引线（Mole_cr / Qspace-cr / dsh-stack）</div>
+<div class="c-misc">${(D.injectedBytes / 1024).toFixed(1)} KB · ${D.switches} 切档 · ${D.commands} 命令 · off ${D.byMode.off} / lite ${D.byMode.lite} / full ${D.byMode.full} / ultra ${D.byMode.ultra}</div>
+<hr>
+<p class="d-h2">档位</p>
+<div class="seg">${MODES.map(m => `<span class="${m === 'full' ? 'on' : ''}">${m}</span>`).join('')}</div>
+<div class="d-row"><span><b>full</b> ← 配置文件 · 环境变量未设置</span><span class="d-sub">展开 ▾</span></div>
+<div class="d-row"><span>省下的量 −45% / −26% / −41%</span><span class="d-sub">展开 ▾</span></div>
+<div class="a-cav" style="margin-top:10px">上游基准，非本机测量</div>
+`;
+
+document.getElementById('wrap').innerHTML = [A, B, C, D4]
+  .map(html => `<div class="cell">${html}</div>`).join('');
+</script>
+</body>
+</html>

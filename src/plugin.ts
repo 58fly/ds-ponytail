@@ -146,6 +146,12 @@ export function apply(ctx: Context, config: PonytailConfig): void {
       return runtime.mode;
     },
     ensure: (sessionId, fallback) => sessions.ensure(sessionId, fallback),
+    // cwd 是会话创建时定下的绝对路径，此后不变。取不到就给 null，由统计层
+    // 归到 `(unknown)` 桶——绝不在这里编一个假路径。
+    // 为什么读 `ctx.sessions` 而不是 `ctx.workspaceRegistry`：后者要新增一个
+    // devDependency 并把它写进 `inject`，缺该服务的宿主上整个插件会不激活；
+    // 而 `sessions` 是宿主核心服务，永远在。
+    cwdOf: (sessionId) => ctx.sessions.get(sessionId)?.header.cwd ?? null,
   };
 
   // 4) 提示段（前缀，只认 baseline）。

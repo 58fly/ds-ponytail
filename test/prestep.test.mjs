@@ -51,11 +51,14 @@ const fakeRuntime = (initial = 'full') => ({
  * 正是 port.ts 注释里警告的那类 bug。会话档案复用真的 SessionStore，
  * 因为它的"baseline 终身不变"语义是 prestep 依赖的真实契约。
  */
-const fakePorts = (sessions, runtime) => ({
+const fakePorts = (sessions, runtime, cwd = null) => ({
   get mode() {
     return runtime.mode;
   },
   ensure: (sessionId, fallback) => sessions.ensure(sessionId, fallback),
+  // cwd 缺省给 null：这些用例只关心通知条数，不关心项目分桶。
+  // 项目分桶有自己的用例（stats.test.mjs）。
+  cwdOf: () => cwd,
 });
 
 /** 一次 enter 决定，带一条普通用户消息。 */

@@ -29,7 +29,7 @@ import {
   type Estimate,
 } from '../stats/baseline.js';
 import type { StatsHandle } from '../stats/index.js';
-import type { StatsView } from '../stats/types.js';
+import type { ProjectBucket, StatsView } from '../stats/types.js';
 
 /** 宿主注册表里的命令名（不带斜杠）。 */
 export const COMMAND_NAME = 'ponytail-gain';
@@ -168,6 +168,49 @@ function baselineBlock(managedTurns: number, offTurns: number): string[] {
   return rows;
 }
 
+/** 项目排行最多显示几行；剩下的折成一句「另有 N 个」。 */
+const PROJECT_ROWS = 5;
+
+/**
+ * 渲染按项目分桶的一段。
+ *
+ * **排序键是受管轮次**。这里踩过一次坑：早期按注入次数排，但注入只在
+ * **档位变化**时发生（`prestep.ts` 里 `current !== announcedMode` 才重述），
+ * 正常用一个项目跑几百轮也不切档，于是整张表除当前项目外全是 0，看着像
+ * 插件没生效。每轮都发生的是受管轮次——提示段每一轮都在上下文里。
+ * 注入次数降为行尾补充，说明「其中几轮是切档触发的重述」。
+ *
+ * @param projects - 快照里的项目表。
+ * @returns 要拼进正文的行。
+ */
+function projectBlock(projects: readonly ProjectBucket[] | undefined): string[] {
+  // 容错：renderGain 是导出函数，调用方可能递来上一版形状的快照（没有 projects）。
+  // 缺字段时少印一段，不要让整条命令变成异常。
+  if (projects === undefined || projects.length === 0) return [];
+
+  const rows = [...projects].sort(
+    (a, b) => b.managedTurns - a.managedTurns || a.key.localeCompare(b.key),
+  );
+
+  const head = rows.slice(0, PROJECT_ROWS);
+  const width = Math.max(...head.map((row) => displayWidth(row.key)));
+  const lines = ['按项目分布（受管轮次）'];
+
+  for (const row of head) {
+    const detail = row.injections === 0 ? '' : '注入 ' + group(row.injections);
+    lines.push(
+      '  ' + padRight(row.key, width) + '  ' + padRight(group(row.managedTurns), 6) + (detail === '' ? '' : '  ' + detail),
+    );
+  }
+
+  const rest = rows.slice(PROJECT_ROWS);
+  if (rest.length > 0) {
+    const sum = rest.reduce((acc, row) => acc + row.managedTurns, 0);
+    lines.push('  另有 ' + String(rest.length) + ' 个项目（合计 ' + group(sum) + ' 轮）');
+  }
+  return lines;
+}
+
 /**
  * 渲染整块命令输出。
  *
@@ -204,6 +247,11 @@ export function renderGain(snapshot: StatsView): string {
   lines.push('按档位分布（受管轮次）');
   for (const mode of RUNTIME_MODES) {
     lines.push('  ' + padRight(mode, 6) + group(snapshot.turnsByMode[mode]));
+  }
+  const projects = projectBlock(snapshot.projects);
+  if (projects.length > 0) {
+    lines.push('');
+    lines.push(...projects);
   }
   lines.push('');
   lines.push(...baselineBlock(snapshot.managedTurns, snapshot.turnsByMode.off));

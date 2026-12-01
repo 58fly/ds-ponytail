@@ -52,7 +52,9 @@ test('管道容器带 role="group" 与说全三层结局的 aria-label', () => {
   // 效率卡的两处图（堆叠条、区间条）是纯图形容器，用 img 角色是对的；管道容器不许用。
   // 右边界取管道容器的闭合（第一个 `</div>`）：整段卡片 JSX 到此为止。
   // 不能用「到效率区块函数定义为止」——那中间横跨了两张卡的整个实现。
-  const start = panel.indexOf('<div role="group"');
+  // 容器的属性顺序不固定（id 可能排在 role 前面），所以从 `role="group"` 往回找 `<div`。
+  const roleAt = panel.indexOf('role="group"');
+  const start = roleAt < 0 ? -1 : panel.lastIndexOf('<div', roleAt);
   const end = panel.indexOf('</div>', start);
   assert.ok(start > 0 && end > start, '找不到管道容器到效率区块之间的片段');
   const pipe = panel.slice(start, end);
@@ -67,7 +69,7 @@ const HELP_ENTRIES = [
   '四档完整说明',
   '诊断链怎么读',
   '受管轮次怎么算',
-  '注入率怎么算',
+  '在管轮次占比怎么算',
   '这一行的三个量怎么算',
   'off 那段灰条是什么',
   '基准推算的依据',
@@ -83,9 +85,15 @@ test('诊断卡与效率卡的每个 `?` 都在，且诚实说明没被软化', 
   assert.match(panel, /没写值不代表它没生效/);
 });
 
-/** 用户故事 12：环里是比例，旁边必须有原始分母（`96 / 128`），不能只有百分比。 */
-test('注入率环旁边挂着原始分母', () => {
-  assert.match(panel, /\{group\(snapshot\.injections\)\} \/ \{group\(snapshot\.managedTurns\)\}/);
+/**
+ * 用户故事 12：环里是比例，旁边必须有原始分母，不能只有百分比。
+ *
+ * 环曾经画「注入率」（注入 / 受管轮次），但注入只在切档时发生，常年接近 0，
+ * 读起来像插件没生效。现在画「在管轮次占比」（非 off 轮次 / 受管轮次）。
+ */
+test('在管轮次环旁边挂着原始分母', () => {
+  assert.match(panel, /\{group\(projection\.activeTurns\)\} \/ \{group\(snapshot\.managedTurns\)\}/);
+  assert.doesNotMatch(panel, /label="注入率"/);
 });
 
 /** 320px 下四个「off · 关闭」会被挤成两行；窄栏只留英文档名。 */

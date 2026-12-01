@@ -9,6 +9,12 @@ import { test } from 'node:test';
 import { BASELINE, projectSavings } from '../lib/stats/baseline.js';
 import { installStats } from '../lib/stats/index.js';
 import { StatsStore } from '../lib/stats/store.js';
+import {
+  MAX_PROJECTS,
+  OVERFLOW_PROJECT_KEY,
+  UNKNOWN_PROJECT_KEY,
+  projectKeyOf,
+} from '../lib/stats/types.js';
 
 test('累加：受管轮次按档位分开记，注入次数与字节各走各的', () => {
   const store = new StatsStore();
@@ -122,4 +128,116 @@ test('installStats 的埋点永不抛：sink 抛错也只记一条 warn', () => 
   stats.reset();
   assert.equal(stats.snapshot().managedTurns, 0);
   assert.deepEqual(warned, []);
+});
+
+// ── 按项目分桶 ────────────────────────────────────────────────────────────
+test('projectKeyOf：取 cwd 最后一段，尾斜杠与反斜杠都不影响', () => {
+  assert.equal(projectKeyOf('/Volumes/data/dsh-ponytail'), 'dsh-ponytail');
+  assert.equal(projectKeyOf('/Volumes/data/dsh-ponytail/'), 'dsh-ponytail');
+  assert.equal(projectKeyOf('C:\\work\\omcrpt\\'), 'omcrpt');
+  assert.equal(projectKeyOf('/Users/sunkai/Projects/Zivai_Soft'), 'Zivai_Soft');
+});
+
+test('projectKeyOf：脏输入一律回落 (unknown)，永不抛', () => {
+  assert.equal(projectKeyOf(null), UNKNOWN_PROJECT_KEY);
+  assert.equal(projectKeyOf(undefined), UNKNOWN_PROJECT_KEY);
+  assert.equal(projectKeyOf(''), UNKNOWN_PROJECT_KEY);
+  assert.equal(projectKeyOf('/'), UNKNOWN_PROJECT_KEY);
+  assert.equal(projectKeyOf('   '), UNKNOWN_PROJECT_KEY);
+  // 类型撒谎时也不炸：数字、对象都当没有 cwd。
+  assert.equal(projectKeyOf(42), UNKNOWN_PROJECT_KEY);
+  assert.equal(projectKeyOf({}), UNKNOWN_PROJECT_KEY);
+});
+
+test('按项目分桶：轮次、注入、字节各记各的，且按注入次数降序', () => {
+  const store = new StatsStore();
+  const a = { key: 'alpha', path: '/w/alpha' };
+  const b = { key: 'beta', path: '/w/beta' };
+
+  // alpha 两轮、注入两次；beta 三轮但只注入一次（off 档不注入）。
+  store.bump('managedTurns', { mode: 'full', project: a });
+  store.bump('managedTurns', { mode: 'full', project: a });
+  store.bump('injections', { bytes: 100, project: a });
+  store.bump('injections', { bytes: 50, project: a });
+  store.bump('managedTurns', { mode: 'off', project: b });
+  store.bump('managedTurns', { mode: 'off', project: b });
+  store.bump('managedTurns', { mode: 'off', project: b });
+  store.bump('injections', { bytes: 20, project: b });
+
+  const { projects } = store.snapshot();
+  assert.deepEqual(
+    projects.map((row) => row.key),
+    ['alpha', 'beta'],
+    'alpha 注入 2 次 > beta 1 次，所以排前面——尽管 beta 轮次更多',
+  );
+  assert.deepEqual(projects[0], {
+    key: 'alpha',
+    path: '/w/alpha',
+    managedTurns: 2,
+    injections: 2,
+    injectedBytes: 150,
+  });
+  assert.equal(projects[1].managedTurns, 3);
+  assert.equal(projects[1].injections, 1);
+});
+
+test('按项目分桶：没有 project 的计数并进 (unknown)，不是静默丢弃', () => {
+  const store = new StatsStore();
+  store.bump('managedTurns', { mode: 'full' });
+  store.bump('injections', { bytes: 10 });
+
+  const { projects } = store.snapshot();
+  assert.equal(projects.length, 1);
+  assert.equal(projects[0].key, UNKNOWN_PROJECT_KEY);
+  assert.equal(projects[0].path, null);
+  assert.equal(projects[0].managedTurns, 1);
+  assert.equal(projects[0].injections, 1);
+});
+
+test('按项目分桶：同注入次数时按 key 升序，快照顺序稳定', () => {
+  const store = new StatsStore();
+  for (const key of ['zeta', 'alpha', 'mid']) {
+    store.bump('injections', { bytes: 1, project: { key, path: `/w/${key}` } });
+  }
+  const first = store.snapshot().projects.map((row) => row.key);
+  const second = store.snapshot().projects.map((row) => row.key);
+  assert.deepEqual(first, ['alpha', 'mid', 'zeta']);
+  assert.deepEqual(second, first);
+});
+
+test('按项目分桶：超过上限的新项目并进 (other)，已有项目不受影响', () => {
+  const store = new StatsStore();
+  for (let i = 0; i < MAX_PROJECTS; i += 1) {
+    store.bump('managedTurns', { mode: 'full', project: { key: `p${i}`, path: `/w/p${i}` } });
+  }
+  // 第一个项目继续长大：不能被后来的长尾挤掉。
+  store.bump('managedTurns', { mode: 'full', project: { key: 'p0', path: '/w/p0' } });
+
+  const before = store.snapshot().projects;
+  assert.equal(before.length, MAX_PROJECTS);
+  assert.equal(before.find((row) => row.key === 'p0').managedTurns, 2);
+
+  // 第 65 个键：并进 (other)，于是「还有别的项目」仍然可见。
+  store.bump('managedTurns', { mode: 'full', project: { key: 'newcomer', path: '/w/newcomer' } });
+  const after = store.snapshot().projects;
+  assert.equal(after.length, MAX_PROJECTS + 1);
+  assert.equal(after.find((row) => row.key === OVERFLOW_PROJECT_KEY).managedTurns, 1);
+  assert.equal(after.find((row) => row.key === 'newcomer'), undefined, '溢出的键不再单独出现');
+});
+
+test('按项目分桶：reset 清掉项目表，快照回到空数组', () => {
+  const store = new StatsStore();
+  store.bump('injections', { bytes: 5, project: { key: 'alpha', path: '/w/alpha' } });
+  assert.equal(store.snapshot().projects.length, 1);
+  store.reset();
+  assert.deepEqual(store.snapshot().projects, []);
+});
+
+test('按项目分桶：脏 project 不抛（缺 key、非字符串 path）', () => {
+  const store = new StatsStore();
+  store.bump('managedTurns', { mode: 'full', project: { key: '', path: '/w/x' } });
+  store.bump('managedTurns', { mode: 'full', project: { key: 'ok', path: 42 } });
+  const { projects } = store.snapshot();
+  assert.equal(projects.find((row) => row.key === UNKNOWN_PROJECT_KEY).managedTurns, 1);
+  assert.equal(projects.find((row) => row.key === 'ok').path, null, '非字符串 path 归一成 null');
 });

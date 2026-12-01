@@ -1,0 +1,200 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>Ponytail · C 方向配色三选</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC",system-ui,sans-serif;padding:28px 28px 40px;background:#fff;color:#17181a}
+h1{font-size:15px;font-weight:600;letter-spacing:.2px}
+.sub{font-size:12px;color:#8a8f96;margin-top:6px;line-height:1.7}
+.sub code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#f2f2f3;padding:1px 4px;border-radius:3px}
+
+/* ============ 两套主题变量：只模拟宿主真实 token 值 ============ */
+.light{
+  --page:#fff; --card:#fafafa; --slot:rgba(38,49,72,.06);
+  --l1:rgba(0,0,0,.04); --l2:rgba(0,0,0,.10); --l3:rgba(0,0,0,.12);
+  --pri:#0f1115; --sec:#61666b; --ter:#81858c; --cap:#adb2b8;
+  --biz:rgb(65,118,230); --biz-ter:rgb(228,237,253);
+}
+.dark{
+  --page:rgb(21,21,23); --card:rgb(33,33,35); --slot:rgba(255,255,255,.08);
+  --l1:rgba(255,255,255,.06); --l2:rgba(255,255,255,.12); --l3:rgba(255,255,255,.16);
+  --pri:rgb(249,250,251); --sec:rgb(207,211,214); --ter:rgb(173,178,184); --cap:rgb(140,145,152);
+  --biz:rgb(122,170,255); --biz-ter:rgb(52,65,91);
+}
+
+/* ============ 版式 ============ */
+.wrap{padding:20px 24px;border-radius:12px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.cap{font-size:12px;font-weight:600;color:#5b6067;margin-bottom:8px;display:flex;align-items:baseline;gap:8px}
+.cap span{font-weight:400;color:#9aa0a6;font-size:11px}
+.card{background:var(--card);border:.5px solid var(--l2);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+
+/* ============ 卡内 ============ */
+.head{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;font-weight:600;color:var(--pri)}
+.head em{font-style:normal;font-weight:400;font-size:11px;color:var(--cap)}
+.hero{display:flex;align-items:center;gap:14px}
+.num{font-family:ui-monospace,Menlo,monospace;font-size:30px;line-height:34px;font-weight:600;color:var(--pri);font-variant-numeric:tabular-nums}
+.unit{font-size:12px;color:var(--ter);margin-left:2px;font-weight:400}
+.frac{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--cap);margin-left:auto}
+.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+.track{height:10px;border-radius:5px;background:var(--slot);overflow:hidden;display:flex}
+.track.s8{height:8px;border-radius:4px}
+.seg{height:100%}
+.legend{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--cap);letter-spacing:.1px}
+
+.sect{font-size:11px;color:var(--ter);display:flex;justify-content:space-between}
+.prow{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px}
+.pkey{flex:0 0 92px;color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptrack{flex:1;height:8px;border-radius:4px;background:var(--slot);overflow:hidden;display:flex}
+.pbar{height:8px;border-radius:4px;flex:none}
+.pval{flex:0 0 auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter)}
+.pdet{flex:0 0 auto;font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--cap)}
+
+.misc{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter)}
+
+.band{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ter)}
+.blabel{flex:0 0 28px}
+.btrack{flex:1;height:4px;border-radius:2px;background:var(--slot);position:relative}
+.bfill{position:absolute;top:0;height:4px;border-radius:2px}
+.bmark{position:absolute;top:-3px;width:2px;height:10px;border-radius:1px}
+.axis{display:flex;justify-content:space-between;font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--cap);padding-left:36px}
+.foot{font-size:10px;color:var(--cap)}
+</style></head><body>
+
+<h1>Ponytail · C 方向配色三选</h1>
+<div class="sub">
+共同结构（C 数字仪表，已定）：<code>128</code> 主数字 + 91% 环 → 四档堆叠条 → 项目排行 → 杂项行 → 三条基准区间。<br>
+本轮只改<b>颜色与材质</b>，三套的几何、字号、间距完全一致，差异只在「蓝怎么分配」。<br>
+共同修复：卡片 <code>bg-layer-2(#fff)</code> → <code>card-fill(#fafafa)</code>；凹槽 <code>bg-layer-3(#fff)</code> → <code>interactive-bg-hover</code>（浅 <code>rgba(38,49,72,.06)</code> / 深 <code>rgba(255,255,255,.08)</code>）。这两处现在是全白，所以卡片和轨道都「看不见」。
+</div>
+
+<div class="wrap light" id="L"></div>
+<div class="wrap dark" id="Dk"></div>
+
+<script>
+const D = {
+  managed:128, active:116, inj:7, bytes:8600, switches:7, cmds:21,
+  modes:[['off',12],['lite',38],['full',71],['ultra',7]],
+  projects:[
+    {k:'dsh-ponytail', t:71, i:5},
+    {k:'OpcRpt_Ser',  t:38, i:2},
+    {k:'Mole_cr',     t:12, i:0},
+    {k:'Qspace-cr',   t:5,  i:0},
+    {k:'dsh-stack',   t:2,  i:0},
+  ],
+  bands:[['输出',-60,-45,0],['成本',-60,-26,0],['耗时',-60,-41,0]],
+};
+const g = n => n.toLocaleString('en-US');
+const C = 175.93, pct = D.active / D.managed;
+
+function ring(){
+  return `<svg width="64" height="64" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="28" fill="none" stroke="var(--l3)" stroke-width="8"/>
+    <circle cx="32" cy="32" r="28" fill="none" stroke="var(--biz)" stroke-width="8"
+      stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(2)} ${C}"
+      transform="rotate(-90 32 32)"/>
+    <text x="32" y="32" text-anchor="middle" dominant-baseline="central"
+      font-family="ui-monospace,Menlo,monospace" font-size="16" font-weight="600"
+      fill="var(--pri)">${Math.round(pct*100)}%</text></svg>`;
+}
+
+/* 三套配色：返回 {stack:四档段, proj:项目条, band:区间条, mark:中心刻度} */
+const SCHEMES = {
+  /* ① 一支蓝墨水：蓝只给环 + 项目第一名，其余中性浓度阶 */
+  ink:{
+    stack: D.modes.map(([m,v])=>{
+      const a = {off:.10, lite:.26, full:.50, ultra:.74}[m];
+      return `<span class="seg" style="flex:0 0 ${v/D.managed*100}%;background:var(--pri);opacity:${a}"></span>`;
+    }).join(''),
+    proj: (i,row)=>{
+      if(i===0) return 'background:var(--biz)';
+      return `background:var(--pri);opacity:${[1,.44,.34,.26,.20][i]}`;
+    },
+    band: 'background:var(--pri);opacity:.22',
+    mark: 'background:var(--sec)',
+  },
+  /* ② 两层蓝：四档用蓝的三级浓度，项目用蓝-淡，仍是一个色相 */
+  blue:{
+    stack: D.modes.map(([m,v])=>{
+      const bg = m==='off' ? 'var(--l3)' : (m==='lite' ? 'var(--biz-ter)' : 'var(--biz)');
+      const a = m==='full' ? .62 : 1;
+      return `<span class="seg" style="flex:0 0 ${v/D.managed*100}%;background:${bg};opacity:${a}"></span>`;
+    }).join(''),
+    proj: (i,row)=>{
+      if(i===0) return 'background:var(--biz)';
+      return 'background:var(--biz-ter)';
+    },
+    band: 'background:var(--biz);opacity:.30',
+    mark: 'background:var(--biz)',
+  },
+  /* ③ 零蓝：全中性，蓝只出现在环这一处 */
+  mono:{
+    stack: D.modes.map(([m,v])=>{
+      const a = {off:.10, lite:.26, full:.50, ultra:.74}[m];
+      return `<span class="seg" style="flex:0 0 ${v/D.managed*100}%;background:var(--pri);opacity:${a}"></span>`;
+    }).join(''),
+    proj: (i)=>{
+      if(i===0) return 'background:var(--pri)';
+      return `background:var(--pri);opacity:${[1,.44,.34,.26,.20][i]}`;
+    },
+    band: 'background:var(--pri);opacity:.22',
+    mark: 'background:var(--pri)',
+  },
+};
+
+function card(key, title, note){
+  const S = SCHEMES[key];
+  const maxT = Math.max(...D.projects.map(p=>p.t));
+  const prows = D.projects.map((p,i)=>`
+    <div class="prow">
+      <span class="pkey">${p.k}</span>
+      <span class="ptrack"><span class="pbar" style="width:${Math.max(p.t/maxT*100,1.5)}%;${S.proj(i,p)}"></span></span>
+      <span class="pval">${p.t}</span>
+      ${p.i ? `<span class="pdet">注入 ${p.i}</span>` : ''}
+    </div>`).join('');
+  const bands = D.bands.map(([name,lo,mid,hi])=>`
+    <div class="band">
+      <span class="blabel">${name}</span>
+      <span class="btrack">
+        <span class="bfill" style="left:${(lo+60)/60*100}%;width:${(hi-mid)/60*100}%;${S.band}"></span>
+        <span class="bmark" style="left:calc(${(mid+60)/60*100}% - 1px);${S.mark}"></span>
+      </span>
+    </div>`).join('');
+
+  return `
+  <div>
+    <div class="cap">${title}<span>${note}</span></div>
+    <div class="card">
+      <div class="head">效率统计 <em>数据截至 19:04</em></div>
+      <div class="hero">
+        <div class="num">${g(D.managed)}<span class="unit">轮</span></div>
+        ${ring()}
+        <div class="frac">${D.active} / ${D.managed}</div>
+      </div>
+      <div class="track">${S.stack}</div>
+      <div class="legend">off 12 · lite 38 · full 71 · ultra 7</div>
+      <div class="sect"><span>按项目 · 受管轮次</span></div>
+      ${prows}
+      <div class="misc">${(D.bytes/1024).toFixed(1)} KB · ${D.switches} 切档 · ${D.cmds} 命令</div>
+      ${bands}
+      <div class="axis"><span>−60%</span><span>0%</span></div>
+      <div class="foot">上游基准，非本机测量</div>
+    </div>
+  </div>`;
+}
+
+const TITLES = [
+  ['ink','① 一支蓝墨水','蓝只给环 + 项目第一名；四档与区间走中性浓度阶'],
+  ['blue','② 两层蓝','四档用蓝的三级浓度；项目用蓝-淡'],
+  ['mono','③ 零蓝','全中性；蓝只出现在环这一处'],
+];
+
+document.getElementById('L').innerHTML =
+  `<div class="cap" style="margin-bottom:12px">浅色主题<span>bg-base #fff · card-fill #fafafa · deepseek-500 rgb(65,118,230)</span></div>
+   <div class="grid">${TITLES.map(([k,t,n])=>card(k,t,n)).join('')}</div>`;
+
+document.getElementById('Dk').innerHTML =
+  `<div class="cap" style="margin-bottom:12px">深色主题<span>bg-base rgb(21,21,23) · card-fill rgb(33,33,35) · deepseek-400 rgb(122,170,255)</span></div>
+   <div class="grid">${TITLES.map(([k,t,n])=>card(k,t,n)).join('')}</div>`;
+</script>
+</body></html>

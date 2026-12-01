@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Ponytail · C + 两层蓝（改后）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC",system-ui,sans-serif;padding:24px;background:#f0f0f1}
+h1{font-size:13px;font-weight:600;color:#4a4f55;margin-bottom:14px}
+.pair{display:flex;gap:28px;align-items:flex-start}
+.col{width:520px}
+.cap{font-size:11px;color:#8a8f96;margin-bottom:8px;font-family:ui-monospace,Menlo,monospace}
+.light{--page:#fff;--card:#fafafa;--slot:rgba(38,49,72,.06);--l1:rgba(0,0,0,.04);--l2:rgba(0,0,0,.10);--l3:rgba(0,0,0,.12);
+  --pri:#0f1115;--sec:#61666b;--ter:#81858c;--cap:#adb2b8;--biz:rgb(65,118,230);--biz-ter:rgb(228,237,253)}
+.dark{--page:rgb(21,21,23);--card:rgb(33,33,35);--slot:rgba(255,255,255,.08);--l1:rgba(255,255,255,.06);--l2:rgba(255,255,255,.12);--l3:rgba(255,255,255,.16);
+  --pri:rgb(249,250,251);--sec:rgb(207,211,214);--ter:rgb(173,178,184);--cap:rgb(140,145,152);--biz:rgb(122,170,255);--biz-ter:rgb(52,65,91)}
+.stage{padding:16px;border-radius:10px;background:var(--page)}
+.card{display:flex;flex-direction:column;gap:12px;padding:12px;background:var(--card);border:.5px solid var(--l2);border-radius:8px}
+.head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600;color:var(--pri)}
+.head em{font-style:normal;font-size:11px;font-weight:400;color:var(--cap);font-family:ui-monospace,Menlo,monospace}
+.hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.num{font-family:ui-monospace,Menlo,monospace;font-size:30px;line-height:34px;font-weight:600;color:var(--pri);font-variant-numeric:tabular-nums}
+.frac{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter);font-variant-numeric:tabular-nums}
+.track{display:flex;width:100%;height:10px;border-radius:4px;overflow:hidden;background:var(--slot)}
+.seg{height:100%}
+.legend{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter);font-variant-numeric:tabular-nums}
+.sect{font-size:12px;line-height:18px;color:var(--sec)}
+.row{display:flex;align-items:center;gap:8px}
+.pkey{flex:0 0 96px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptrack{flex:1;height:8px;border-radius:4px;background:var(--slot);overflow:hidden}
+.pbar{display:block;height:100%;border-radius:4px}
+.pval{flex:0 0 auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--pri);font-variant-numeric:tabular-nums}
+.pdet{flex:0 0 auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter);font-variant-numeric:tabular-nums}
+.misc{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter);font-variant-numeric:tabular-nums}
+.brow{display:flex;align-items:center;gap:8px}
+.blabel{flex:0 0 32px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter)}
+.btrack{position:relative;flex:1;height:14px}
+.bfill{position:absolute;top:5px;height:4px;border-radius:2px;background:var(--biz);opacity:.3}
+.bmark{position:absolute;top:0;height:14px;width:2px;margin-left:-1px;background:var(--biz)}
+.axis{display:flex;align-items:baseline}
+.axpad{flex:0 0 32px}
+.axbox{position:relative;flex:1;height:14px}
+.axtick{position:absolute;font-family:ui-monospace,Menlo,monospace;font-size:10px;line-height:14px;color:var(--ter)}
+.foot{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter)}
+</style></head><body>
+<h1>Ponytail · C 数字仪表 + ② 两层蓝（改后真实效果）</h1>
+<div class="pair" id="out"></div>
+<script>
+const D={managed:128,active:116,bytes:8600,switches:7,cmds:21,
+ modes:[['off',12],['lite',38],['full',71],['ultra',7]],
+ projects:[{k:'dsh-ponytail',t:71,i:5},{k:'OpcRpt_Ser',t:38,i:2},{k:'Mole_cr',t:12,i:0},{k:'Qspace-cr',t:5,i:0},{k:'dsh-stack',t:2,i:0}],
+ bands:[['输出',-60,-45,0],['成本',-60,-26,0],['耗时',-60,-41,0]]};
+const g=n=>n.toLocaleString('en-US');
+const C=175.93, pct=D.active/D.managed;
+
+// 与 src/client/panel.tsx 完全一致的取值
+const MODE_OPACITY={off:1,lite:.34,full:.62,ultra:1};
+function ring(){return `<svg width="64" height="64" viewBox="0 0 64 64">
+ <circle cx="32" cy="32" r="28" fill="none" stroke="var(--l3)" stroke-width="8"/>
+ <circle cx="32" cy="32" r="28" fill="none" stroke="var(--biz)" stroke-width="8" stroke-linecap="round"
+   stroke-dasharray="${(C*pct).toFixed(2)} ${C}" transform="rotate(-90 32 32)"/>
+ <text x="32" y="32" text-anchor="middle" dominant-baseline="central"
+   font-family="ui-monospace,Menlo,monospace" font-size="16" font-weight="600" fill="var(--pri)">${Math.round(pct*100)}%</text></svg>`;}
+
+function card(){
+ const stack=D.modes.map(([m,v])=>{
+   const bg = m==='off' ? 'var(--l3)' : 'var(--biz)';
+   return `<span class="seg" style="flex:0 0 ${v/D.managed*100}%;background:${bg};opacity:${MODE_OPACITY[m]}"></span>`;
+ }).join('');
+ const maxT=Math.max(...D.projects.map(p=>p.t));
+ const rows=D.projects.map((p,i)=>`<div class="row">
+   <span class="pkey">${p.k}</span>
+   <span class="ptrack"><span class="pbar" style="width:${Math.max(p.t/maxT*100,1.5)}%;background:var(--biz);opacity:${i===0?1:.32}"></span></span>
+   <span class="pval">${g(p.t)}</span>${p.i?`<span class="pdet">注入 ${p.i}</span>`:''}</div>`).join('');
+ const bands=D.bands.map(([n,lo,mid,hi])=>`<div class="brow">
+   <span class="blabel">${n}</span>
+   <span class="btrack">
+     <span class="bfill" style="left:${(lo+60)/60*100}%;width:${(hi-mid)/60*100}%"></span>
+     <span class="bmark" style="left:${(mid+60)/60*100}%"></span>
+   </span></div>`).join('');
+ return `<div class="card">
+   <div class="head">效率统计<em>数据截至 19:04</em></div>
+   <div class="hero">
+     <span class="num">${g(D.managed)}<span style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--ter);margin-left:2px;font-weight:400">轮</span></span>
+     ${ring()}
+     <span class="frac">${D.active} / ${D.managed}</span>
+   </div>
+   <div class="track">${stack}</div>
+   <div class="legend">off 12 · lite 38 · full 71 · ultra 7</div>
+   <div class="sect">按项目 · 受管轮次</div>
+   ${rows}
+   <div class="misc">${(D.bytes/1024).toFixed(1)} KB · ${D.switches} 切档 · ${D.cmds} 命令</div>
+   ${bands}
+   <div class="axis"><span class="axpad"></span><span class="axbox">
+     <span class="axtick" style="left:0">−60%</span><span class="axtick" style="left:100%;margin-left:-6px">0%</span></span></div>
+   <div class="foot">上游基准，非本机测量</div>
+ </div>`;
+}
+document.getElementById('out').innerHTML = `
+ <div class="col"><div class="cap">浅色</div><div class="stage light">${card()}</div></div>
+ <div class="col"><div class="cap">深色</div><div class="stage dark">${card()}</div></div>`;
+</script></body></html>

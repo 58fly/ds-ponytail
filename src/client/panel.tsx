@@ -46,10 +46,19 @@ import {
   type Estimate,
   type SavingsProjection,
 } from '../stats/baseline.js';
-import type { StatsView } from '../stats/types.js';
+import type { ProjectBucket, StatsView } from '../stats/types.js';
 import { attribute, type Attribution, type AttributionLevel, type AttributionState } from './attribution.js';
 import { Ring } from './charts.js';
-import { BAND_MAX, BAND_MIN, axisPercent, bandRow, modeSlices, type BandRow } from './mini.js';
+import {
+  BAND_MAX,
+  BAND_MIN,
+  axisPercent,
+  bandRow,
+  modeSlices,
+  projectRanking,
+  type BandRow,
+  type ProjectRanking,
+} from './mini.js';
 
 /**
  * 「打开配置文件」的结果（票 06）。
@@ -229,9 +238,6 @@ const DIAGNOSIS_LOCATION: Readonly<Record<DiagnosisLevel, string>> = {
   fallback: DIAGNOSIS_FALLBACK_LOCATION,
 };
 
-/** 标题下的定位说明：告诉读者这是排查用面板，不写产品介绍。 */
-const TAGLINE = '给开发者看的调试面板：改哪个档位、值被谁盖住、省下多少轮次，都摊在同一页里。';
-
 /**
  * 紧凑模式的判定宽度（面板自身宽度，不是视口宽度）。
  * 设置页会被塞进侧栏与分屏，视口宽不代表面板宽，所以量根节点。
@@ -297,8 +303,10 @@ const CARD_STYLE: CSSProperties = {
   gap: 12,
   padding: 12,
   minWidth: 0,
-  background: 'var(--dsw-alias-bg-layer-2)',
-  border: '0.5px solid var(--dsw-alias-border-l3)',
+  // `bg-layer-2` 在浅色主题里与页面同色（都是纯白），卡片只剩一圈边框等于隐形。
+  // `card-fill` 才是宿主给「浮在页面上的一张纸」准备的底色，浅深两套都比页面低一档。
+  background: 'var(--dsw-alias-card-fill)',
+  border: '0.5px solid var(--dsw-alias-border-l2)',
   borderRadius: 'var(--dsw-radius-md)',
 };
 
@@ -337,7 +345,7 @@ function Card(props: {
             margin: 0,
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
+            gap: 8,
             fontSize: 14,
             lineHeight: '22px',
             fontWeight: 600,
@@ -443,7 +451,7 @@ function ModeCard(props: {
       <HelpBubble label="四档完整说明">
         <strong style={{ fontSize: 12, lineHeight: '18px' }}>四档对照</strong>
         {RUNTIME_MODES.map((mode) => (
-          <span key={mode} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span key={mode} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <strong style={{ fontSize: 11, lineHeight: '17px' }}>{MODE_TEXT[mode]}</strong>
             <span style={HELP_LINE}>{MODE_HELP[mode]}</span>
           </span>
@@ -468,7 +476,7 @@ function ModeCard(props: {
       <div
         style={{
           display: 'flex',
-          gap: 6,
+          gap: 8,
           alignItems: 'baseline',
           flexWrap: compact ? 'wrap' : 'nowrap',
           minWidth: 0,
@@ -551,18 +559,19 @@ const LEVEL_NAME: CSSProperties = {
   color: 'var(--dsw-alias-label-secondary)',
 };
 
-/** 命中层的值：600 22px 等宽，这一页最大的字，答案永远看得见。 */
+/** 命中层的值：600 14px 等宽。主数字（30px）才是这一页唯一的焦点，
+ * 诊断卡里的值是「答案文本」，比正文重一档就够，不能和主数字抢。 */
 const HIT_VALUE: CSSProperties = {
   fontFamily: 'var(--dsw-font-mono)',
   fontWeight: 600,
-  fontSize: 22,
-  lineHeight: '26px',
+  fontSize: 14,
+  lineHeight: '20px',
   color: 'var(--dsw-alias-label-primary)',
   overflowWrap: 'anywhere',
 };
 
 /** 紧凑宽度下命中值降到 19px，否则 32px 的层名一格放不下。 */
-const HIT_VALUE_COMPACT: CSSProperties = { ...HIT_VALUE, fontSize: 19, lineHeight: '24px' };
+const HIT_VALUE_COMPACT: CSSProperties = { ...HIT_VALUE, fontSize: 13, lineHeight: '18px' };
 
 /** 没赢的层的值：与小一号说明字同高，读者扫一眼就知道不是答案。 */
 const DIM_VALUE: CSSProperties = {
@@ -576,7 +585,7 @@ const DIM_VALUE: CSSProperties = {
 /** 非法值：说清楚「写了但不认」——危险色加粗，不划掉（值本身是用户写的，不该判死）。 */
 const INVALID_VALUE: CSSProperties = {
   ...DIM_VALUE,
-  color: 'var(--dsw-alias-state-danger-primary)',
+  color: 'var(--dsw-alias-state-error-primary)',
   fontWeight: 600,
 };
 
@@ -618,7 +627,7 @@ function PipeSegment(props: { readonly state: AttributionState; readonly compact
   const r = compact ? 5 : 7;
   const accent = 'var(--dsw-alias-label-secondary)';
   const faint = 'var(--dsw-alias-border-l3)';
-  const danger = 'var(--dsw-alias-state-danger-primary)';
+  const danger = 'var(--dsw-alias-state-error-primary)';
 
   // 线上半段与下半段分开画：非法层要在中间留一个缺口，缺口就是「断开」。
   const line = (y1: number, y2: number, stroke: string, dash?: string): ReactNode => (
@@ -685,6 +694,12 @@ function DiagnosisCard(props: {
 }): ReactNode {
   const { diagnosis, compact, openConfigFile } = props;
   const attribution = attribute(diagnosis);
+  /**
+   * 折叠态是默认态：常态下读者只想知道「现在是谁在管」，三层管道是排查时才
+   * 需要的东西。展开状态住在组件里，不写进配置——它是一次阅读动作，不是设置。
+   */
+  const [open, setOpen] = useState(false);
+  const winner = attribution.levels.find((level) => level.level === attribution.from);
   const title = (
     <>
       优先级诊断链
@@ -692,7 +707,7 @@ function DiagnosisCard(props: {
         <strong style={{ fontSize: 12, lineHeight: '18px' }}>怎么读这条链</strong>
         <span style={HELP_LINE}>自上而下就是取值顺序，先命中的赢：环境变量 → 配置文件 → 内置默认值。</span>
         {attribution.levels.map((level) => (
-          <span key={level.level} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span key={level.level} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <strong style={{ fontSize: 11, lineHeight: '17px' }}>{level.label}去哪看</strong>
             <span style={{ ...HELP_LINE, fontFamily: 'var(--dsw-font-mono)', overflowWrap: 'anywhere' }}>
               {DIAGNOSIS_LOCATION[level.level]}
@@ -714,11 +729,41 @@ function DiagnosisCard(props: {
   return (
     <Card title={title} action={openConfigFile === undefined ? null : <ConfigFileAction open={openConfigFile} />} compact={compact}>
       {/*
-        用 group 而不是 img 这个角色：它会把子树整体从无障碍树里
-        换掉，层名与值就读不到了，而「配置文件写了 lite 没赢」正是这张卡最想
-        说的那句话。每层自己带一句 aria-label，读屏逐层念出来。
+        常态一行：生效档位 ← 谁给的。这三段就是这张卡的全部答案，三层管道只在
+        追问「为什么不是我以为的那个」时才展开——它回答的是排查问题，不是日常问题。
       */}
-      <div role="group" aria-label={pipeLabel(attribution)} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="ponytail-58fly-diagnosis"
+        onClick={() => setOpen((value) => !value)}
+        style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 8,
+          padding: 0,
+          border: 'none',
+          background: 'none',
+          font: 'inherit',
+          textAlign: 'left',
+          cursor: 'pointer',
+          minWidth: 0,
+          flexWrap: 'wrap',
+        }}
+      >
+        <span style={{ ...STATUS_FACT, fontSize: 14, lineHeight: '20px', color: 'var(--dsw-alias-label-primary)' }}>
+          {attribution.effective}
+        </span>
+        <span style={{ fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' }}>
+          {winner === undefined ? '来源未知' : '来自 ' + winner.label}
+        </span>
+        <span style={{ fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-tertiary)' }}>
+          {open ? '收起' : '展开'}
+        </span>
+      </button>
+
+      {open ? (
+      <div id="ponytail-58fly-diagnosis" role="group" aria-label={pipeLabel(attribution)} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {attribution.levels.map((level) => (
           <div
             key={level.level}
@@ -735,7 +780,7 @@ function DiagnosisCard(props: {
                 {levelValue(level, compact)}
               </div>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, minWidth: 0 }}>
                 <span style={LEVEL_NAME}>{level.label}</span>
                 {levelValue(level, compact)}
               </div>
@@ -743,6 +788,7 @@ function DiagnosisCard(props: {
           </div>
         ))}
       </div>
+      ) : null}
     </Card>
   );
 }
@@ -783,10 +829,10 @@ export function PonytailPanel(props: PonytailPanelProps): ReactNode {
       className="dsh-ponytail-panel"
       style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}
     >
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0 }}>{TITLE}</h2>
-        <p style={{ margin: 0, fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' }}>{TAGLINE}</p>
-      </header>
+      {/* 页头只留品牌名。原来那句自我定位（「给开发者看的调试面板…」）是在向读者
+          解释这一页是什么，而不是给出这一页的结论——它占掉首屏最贵的一行，
+          却什么都没说。三张卡的标题已经各自交代了内容。 */}
+      <h2 style={{ margin: 0, fontSize: 16, lineHeight: '24px' }}>{TITLE}</h2>
 
       {snapshot.status === 'loading' ? <p style={{ margin: 0 }}>正在读取配置…</p> : null}
 
@@ -887,8 +933,9 @@ const STACK_TRACK: CSSProperties = {
   minWidth: 0,
   borderRadius: 'var(--dsw-radius-sm)',
   overflow: 'hidden',
-  // 轨道底用更浅的一层，`off` 段才分得出来——两者都是灰，同色就等于没画。
-  background: 'var(--dsw-alias-bg-layer-3)',
+  // 轨道底必须比卡片深一点，`off` 段才分得出来。`bg-layer-3` 在浅色下与卡片同色，
+  // 与卡片同色，凹槽整个看不见；`interactive-bg-hover` 才是「凹陷」用的那一层。
+  background: 'var(--dsw-alias-interactive-bg-hover)',
 };
 
 /** 区间条的每一行：行名固定 40px，三条共轴的关键。 */
@@ -945,9 +992,12 @@ function ratioOf(estimate: Estimate, base: number): BaselineRow {
  */
 function ModeStack(props: { readonly turns: Readonly<Record<RuntimeMode, number>> }): ReactNode {
   const slices = modeSlices(props.turns);
-  const opacity: Readonly<Record<RuntimeMode, number>> = { off: 1, lite: 0.32, full: 0.62, ultra: 1 };
+  // 两层蓝：同一个色相，靠浓度分档。不用 `state-business-tertiary` 打底——
+  // 那个 token 在浅色是 rgb(228,237,253)、深色是 rgb(52,65,91)，两套都淡到看不出。
+  // 主蓝 + 低透明度才是跨主题都稳的「淡蓝」。
+  const opacity: Readonly<Record<RuntimeMode, number>> = { off: 1, lite: 0.34, full: 0.62, ultra: 1 };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
       <div style={STACK_TRACK} role="img" aria-label={'档位分布：' + modeLegend(props.turns)}>
         {slices.length === 0 ? null : (
           slices
@@ -983,6 +1033,89 @@ function modeLegend(turns: Readonly<Record<RuntimeMode, number>>): string {
   return RUNTIME_MODES.map((mode) => mode + ' ' + group(turns[mode])).join(' · ');
 }
 
+/** 项目排行条的槽：与堆叠条同高，条从左侧长出来。 */
+const PROJECT_TRACK: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  height: 8,
+  borderRadius: 'var(--dsw-radius-sm)',
+  background: 'var(--dsw-alias-interactive-bg-hover)',
+  overflow: 'hidden',
+};
+
+/**
+ * 项目排行：哪几个项目在跑 Ponytail。
+ *
+ * **排序键是受管轮次**。曾经按注入次数排，结果几乎全是 0——注入只在
+ * 切档那一刻发生，正常用一个项目跑几百轮也不会切档，于是看起来像插件
+ * 没生效。受管轮次才是「起了多少次作用」：ponytail 的 system prompt 段
+ * 每一轮都在上下文里。注入次数退成行尾的补充说明。
+ *
+ * **为什么条长按最大值归一**：这一块回答的是「谁最多」，不是「占了多少」。
+ * 按总和归一时，第二名只有第一名零头就几乎看不见。
+ * @param props - 项目表与是否紧凑。
+ * @returns 排行块；没有项目时不渲染。
+ */
+function ProjectBars(props: { readonly projects: readonly ProjectBucket[]; readonly compact: boolean }): ReactNode {
+  const ranking: ProjectRanking = projectRanking(props.projects, props.compact ? 3 : 5);
+  if (ranking.rows.length === 0) return null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <span style={{ fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' }}>
+          {'按项目 · 受管轮次'}
+        </span>
+        <HelpBubble label="项目排行怎么算">
+          <span style={HELP_LINE}>项目名取会话工作目录的最后一段；同一目录下的所有会话并成一个项目。</span>
+          <span style={HELP_LINE}>
+            排行按受管轮次：ponytail 的提示段每一轮都在上下文里，所以每一轮都算一次作用。
+          </span>
+          <span style={HELP_LINE}>
+            行尾的「注入 N」是切档次数——只有换档位时才重述一遍，所以它通常远小于轮次。
+          </span>
+          <span style={HELP_LINE}>条长按第一名归一，只表示相对多少，不是占全机的比例。</span>
+          <span style={HELP_LINE}>只算本机这一次运行，重启归零。</span>
+        </HelpBubble>
+      </span>
+      <div role="img" aria-label={'项目排行：' + ranking.rows.map((row) => row.key + ' ' + String(row.count)).join('，')}>
+        {ranking.rows.map((row) => (
+          <div key={row.key} style={BAND_ROW}>
+            <span
+              title={row.path ?? undefined}
+              style={{ ...MONO_LINE, flex: '0 0 96px', width: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--dsw-alias-label-secondary)' }}
+            >
+              {row.key}
+            </span>
+            <div style={PROJECT_TRACK}>
+              <span
+                style={{
+                  display: 'block',
+                  height: '100%',
+                  width: String(Math.max(row.share, row.count > 0 ? 1.5 : 0)) + '%',
+                  // 第一名拿满色，其余退回淡蓝：这一块只回答「谁最多」，
+                  // 第二名之后是背景信息，不该和第一名抢。
+                  background: 'var(--dsw-alias-state-business-primary)',
+                  opacity: row.key === ranking.rows[0]?.key ? 1 : 0.32,
+                }}
+              />
+            </div>
+            <span style={{ ...MONO_LINE, flex: '0 0 auto', color: 'var(--dsw-alias-label-primary)' }}>{group(row.count)}</span>
+            {row.detail === '' ? null : (
+              <span style={{ ...MONO_LINE, flex: '0 0 auto', color: 'var(--dsw-alias-label-tertiary)' }}>{row.detail}</span>
+            )}
+          </div>
+        ))}
+      </div>
+      {ranking.rest === 0 ? null : (
+        <span style={MONO_LINE}>
+          {'另有 ' + String(ranking.rest) + ' 个项目（合计 ' + group(ranking.restSum) + ' 轮）'}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * 三行共轴区间条。
  *
@@ -1015,7 +1148,7 @@ function SavingsBands(props: { readonly projection: SavingsProjection; readonly 
                     left: String(row.band[0]) + '%',
                     width: String(row.band[1] - row.band[0]) + '%',
                     background: 'var(--dsw-alias-state-business-primary)',
-                    opacity: 0.45,
+                    opacity: 0.3,
                     borderRadius: 2,
                   }}
                 />
@@ -1028,7 +1161,7 @@ function SavingsBands(props: { readonly projection: SavingsProjection; readonly 
                   left: String(row.center) + '%',
                   width: 2,
                   marginLeft: -1,
-                  background: 'var(--dsw-alias-label-secondary)',
+                  background: 'var(--dsw-alias-state-business-primary)',
                 }}
               />
             </div>
@@ -1209,23 +1342,26 @@ function EfficiencySection(props: { readonly port: StatsPanelPort; readonly comp
 
       {snapshot === null ? null : (
         <>
-          {/* ① 主数字 + 注入率环。空态时主数字仍是 0，不换成一句话——0 也是真的。 */}
+          {/* ① 主数字 + 在管轮次环。空态时主数字仍是 0，不换成一句话——0 也是真的。 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', minWidth: 0 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <span style={compact ? PRIMARY_NUMBER_COMPACT : PRIMARY_NUMBER}>{group(snapshot.managedTurns)}</span>
+              <span style={{ ...MONO_LINE, alignSelf: 'flex-end', paddingBottom: 6 }}>轮</span>
               <HelpBubble label="受管轮次怎么算">
                 <span style={HELP_LINE}>每个经过 Ponytail pre-step 的轮次都算一次。</span>
               </HelpBubble>
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              {/* 环里写比例，旁边写原始分母：比例好读，分母才是能复核的那个数。 */}
-              <Ring value={snapshot.injections} total={snapshot.managedTurns} label="注入率" />
+              {/* 环里写比例，旁边写原始分母：比例好读，分母才是能复核的那个数。
+                  这里曾经画「注入率」，但注入只在切档时发生，常年接近 0——
+                  换成「在管轮次占比」，才是「有多少轮 ponytail 真的在管」。 */}
+              <Ring value={projection.activeTurns} total={snapshot.managedTurns} label="在管轮次占比" />
               <span style={MONO_LINE}>
-                {group(snapshot.injections)} / {group(snapshot.managedTurns)}
+                {group(projection.activeTurns)} / {group(snapshot.managedTurns)}
               </span>
-              <HelpBubble label="注入率怎么算">
-                <span style={HELP_LINE}>注入次数 / 受管轮次。每轮拼进上下文的注入记一次，次数不是字节。</span>
-                <span style={HELP_LINE}>环空着表示还没有注入：没有受管轮次，或一轮都没注入。</span>
+              <HelpBubble label="在管轮次占比怎么算">
+                <span style={HELP_LINE}>非 off 轮次 / 受管轮次。off 档时 ponytail 不参与，所以这个比例就是「有多少轮真的在管」。</span>
+                <span style={HELP_LINE}>环空着表示还没有受管轮次，不是「一轮都没管」。</span>
               </HelpBubble>
             </span>
           </div>
@@ -1233,7 +1369,10 @@ function EfficiencySection(props: { readonly port: StatsPanelPort; readonly comp
           {/* ② 四档堆叠条 + 一行 mono 图例。 */}
           <ModeStack turns={snapshot.turnsByMode} />
 
-          {/* ③ 杂项压成一行，口径挂在这行末尾的 `?` 上。 */}
+          {/* ③ 项目排行：哪几个项目在跑。没有项目时整块不出现。 */}
+          <ProjectBars projects={snapshot.projects ?? []} compact={compact} />
+
+          {/* ④ 杂项压成一行，口径挂在这行末尾的 `?` 上。 */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <span style={MONO_LINE}>{misc}</span>
             <HelpBubble label="这一行的三个量怎么算">
@@ -1244,7 +1383,7 @@ function EfficiencySection(props: { readonly port: StatsPanelPort; readonly comp
             </HelpBubble>
           </span>
 
-          {/* ④ 三行共轴区间条。 */}
+          {/* ⑤ 三行共轴区间条。 */}
           {projection.activeTurns === 0 ? (
             <span style={{ ...MONO_LINE, color: 'var(--dsw-alias-label-tertiary)' }}>{STATS_TEXT.empty}</span>
           ) : (

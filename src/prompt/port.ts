@@ -53,4 +53,17 @@ export interface PromptPorts {
    * @param fallback - 首次建档时调用一次，取当时的活档位作为 baseline。
    */
   ensure(sessionId: SessionId, fallback: () => RuntimeMode): SessionRecord;
+  /**
+   * 取会话的工作目录，用于按项目分桶。
+   *
+   * `agent/pre-step` 的 payload 里没有 cwd，只有 `agent.id`；cwd 住在会话头
+   * （`SessionHeader.cwd`），是会话创建时就定下的绝对路径，此后不变。
+   *
+   * 为什么返回裸字符串而不是 `ProjectRef`：拼分桶键的规则属于统计层
+   * （`projectKeyOf`），不该由适配器或提示层各写一遍。这里只负责「把 cwd
+   * 取出来」，取不到就给 null——统计侧把 null 归到 `(unknown)` 桶。
+   * @param sessionId - 会话 id。
+   * @returns 绝对路径；会话不在、没有 cwd、或宿主没给 sessions 服务时为 null。
+   */
+  cwdOf(sessionId: SessionId): string | null;
 }
