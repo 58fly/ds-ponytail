@@ -121,7 +121,7 @@ async function runScript(args, registryUrl) {
 }
 
 test("classifyUnpackable：ETARGET 也认，不只认 E404", () => {
-  const etarget = JSON.stringify({ error: { code: "ETARGET", summary: "No matching version found for dsh-ponytail-58fly@0.2.2." } });
+  const etarget = JSON.stringify({ error: { code: "ETARGET", summary: "No matching version found for ds-ponytail@0.2.2." } });
   assert.match(String(classifyUnpackable([etarget])), /No matching version found/);
   const e404 = JSON.stringify({ error: { code: "E404", summary: "Not Found" } });
   assert.equal(classifyUnpackable([e404]), "Not Found");
@@ -150,7 +150,7 @@ test("版本没发布时：给一句结论、退码非零、不把 404 栈甩到
     const result = await runScript(["--version", "9.9.9"], registry.url);
     assert.equal(result.code, 1, "版本不存在时必须退非零");
     const complaint = result.stderr.trim();
-    assert.match(complaint, /这个版本还没发布：dsh-ponytail-58fly@9\.9\.9/);
+    assert.match(complaint, /这个版本还没发布：ds-ponytail@9\.9\.9/);
     assert.doesNotMatch(complaint, /\n\s+at /, "不该出现堆栈");
     assert.doesNotMatch(complaint, /npm error/, "不该把 npm 的错误日志原样贴出来");
   } finally {
@@ -161,9 +161,9 @@ test("版本没发布时：给一句结论、退码非零、不把 404 栈甩到
 test("包存在但版本不存在时：同样给「还没发布」，不误报成网络错误", async () => {
   const registry = await startFakeRegistry((request, response) => {
     const url = String(request.url);
-    if (url === "/dsh-ponytail-58fly") {
+    if (url === "/ds-ponytail") {
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ name: "dsh-ponytail-58fly", "dist-tags": { latest: "0.0.1" }, versions: {} }));
+      response.end(JSON.stringify({ name: "ds-ponytail", "dist-tags": { latest: "0.0.1" }, versions: {} }));
       return;
     }
     response.writeHead(404, { "content-type": "application/json" });

@@ -96,7 +96,7 @@ test('resolveDshHome：拿不到家目录时明确报错，不静默用相对路
 });
 
 test('getConfigDir / resolveSkillDir：目录名带 PLUGIN_ID，不是旧包名', () => {
-  assert.equal(PLUGIN_ID, 'ponytail-58fly');
+  assert.equal(PLUGIN_ID, 'ds-ponytail');
   assert.equal(getConfigDir('/h/.dsh'), `/h/.dsh/${PLUGIN_ID}`);
   assert.equal(getConfigDir('/h/.dsh', '/h/.dsh/profiles/desktop'), `/h/.dsh/profiles/desktop/${PLUGIN_ID}`);
   assert.equal(resolveSkillDir('/h/.dsh'), `/h/.dsh/${PLUGIN_ID}/skills`);
@@ -110,7 +110,7 @@ test('resolveSkillDir：相对路径按 dshHome 解析，绝对路径原样', ()
 test('resolveSkillDirValue：${package} 标记解析到包自身，其余语义不变', () => {
   // 这条是"装完即用"的关键：裸相对路径会被解析成 $DSH_HOME/node_modules/…，
   // 根本不是包的位置，所以必须有标记。
-  assert.equal(resolveSkillDirValue('${package}/skills', '/h/.dsh', '/pkg/dsh-ponytail-58fly'), '/pkg/dsh-ponytail-58fly/skills');
+  assert.equal(resolveSkillDirValue('${package}/skills', '/h/.dsh', '/pkg/ds-ponytail'), '/pkg/ds-ponytail/skills');
   assert.equal(resolveSkillDirValue('${package}', '/h/.dsh', '/pkg/x'), '/pkg/x');
   // 包根未知时不猜：退回缺省（$DSH_HOME/<PLUGIN_ID>/skills），只降级不崩。
   assert.equal(resolveSkillDirValue('${package}/skills', '/h/.dsh'), `/h/.dsh/${PLUGIN_ID}/skills`);

@@ -106,7 +106,7 @@
 卡头小标题旁一个 `?`（`HelpBubble`），装下这些内容：
 
 - 规则句的改写：`自上而下就是取值顺序，先命中的赢：环境变量 → 配置文件 → 内置默认值。`
-- 三层各去哪看（`PONYTAIL_DEFAULT_MODE`、`cordis.patch.yml → ponytail-58fly.config.defaultMode`、`src/l0/mode.ts → DEFAULT_MODE`）。
+- 三层各去哪看（`PONYTAIL_DEFAULT_MODE`、`cordis.patch.yml → ds-ponytail.config.defaultMode`、`src/l0/mode.ts → DEFAULT_MODE`）。
 - 五态画法各一句。
 - **诚实说明一字不软化**：`浏览器里看不到宿主的环境变量，所以这一层永远是 ?。它没写值不代表它没生效：生效值既不等于配置值也不等于默认值时，只能是它在横。`
 

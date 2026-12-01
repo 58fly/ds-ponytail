@@ -47,7 +47,7 @@ export const COMMAND_NAME = 'ponytail';
 const HINT = '[off|lite|full|ultra]';
 
 /** 日志前缀。 */
-const LOGGER_SCOPE = 'ponytail-58fly';
+const LOGGER_SCOPE = 'ds-ponytail';
 
 /**
  * 把四档拼成一句话，报错与帮助都用它，避免文案漂移。

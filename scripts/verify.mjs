@@ -120,11 +120,15 @@ const l0PathsText = await readText(join(root, 'src/l0/paths.ts'));
 const pluginId = /export const PLUGIN_ID = '([^']+)'/.exec(l0PathsText ?? '')?.[1];
 check(pluginId !== undefined, 'src/l0/paths.ts 里找不到 PLUGIN_ID 常量');
 
-// 包名 = dsh-<PLUGIN_ID>：前缀 dsh- 是 npm 生态里"这是个 dsh 插件"的约定，
-// 后缀必须与 PLUGIN_ID 一致，否则配置目录、槽位 key、模块 id 会指向三处不同的名字。
+// 包名必须等于 PLUGIN_ID：两者一致才不会让配置目录、槽位 key、模块 id
+// 指向三处不同的名字。
+//
+// 这里曾经写的是「包名 = dsh-<PLUGIN_ID>」，把 npm 生态的 dsh- 前缀当成硬约束。
+// 0.5.2 起包名定为 ds-ponytail（dsh-ponytail 已被他人占用），前缀不再是判据——
+// 真正会出事的从来不是前缀，而是这三处标识彼此漂移。
 check(
-  pluginId !== undefined && pkg.name === `dsh-${pluginId}`,
-  `package.json#name（${pkg.name}）必须是 dsh-<PLUGIN_ID> 形态，即 dsh-${pluginId ?? '<missing>'}：` +
+  pluginId !== undefined && pkg.name === pluginId,
+  `package.json#name（${pkg.name}）必须等于 PLUGIN_ID（${pluginId ?? '<missing>'}）：` +
     '两者不一致会让配置目录、槽位 key、模块 id 指向不同的地方。',
 );
 
@@ -964,7 +968,7 @@ if (SELFTEST) {
     {
       name: 'patch 解析器认出漂掉的 id',
       run: () => {
-        const { patchRows, patchNames } = parsePatchIdentity('- insert:\n    - id: drift-id\n      name: "dsh-ponytail-58fly"\n');
+        const { patchRows, patchNames } = parsePatchIdentity('- insert:\n    - id: drift-id\n      name: "ds-ponytail"\n');
         return patchRows.every((id) => id === pluginId) ? undefined : `id 漂移：${JSON.stringify(patchRows)}`;
       },
       expect: `id 漂移：${JSON.stringify(['drift-id'])}`,

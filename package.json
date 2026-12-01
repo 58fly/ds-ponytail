@@ -1,6 +1,6 @@
 {
-  "name": "dsh-ponytail-58fly",
-  "version": "0.5.1",
+  "name": "ds-ponytail",
+  "version": "0.5.2",
   "private": false,
   "type": "module",
   "description": "A lazy-mode plugin for DeepSeek Harness: mode-graded decision guidance, fence-aware prompt filtering and a two-language skill catalog.",
@@ -19,12 +19,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/58fly/dsh-ponytail-58fly.git"
+    "url": "git+https://github.com/58fly/ds-ponytail.git"
   },
   "bugs": {
-    "url": "https://github.com/58fly/dsh-ponytail-58fly/issues"
+    "url": "https://github.com/58fly/ds-ponytail/issues"
   },
-  "homepage": "https://github.com/58fly/dsh-ponytail-58fly#readme",
+  "homepage": "https://github.com/58fly/ds-ponytail#readme",
   "publishConfig": {
     "access": "public"
   },

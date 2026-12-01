@@ -55,7 +55,7 @@ test('真实 skills/ 目录经宿主 ctx.skills.list() 返回恰好六个技能'
   const names = listed.map((skill) => skill.name).sort();
   assert.deepEqual(names, SORTED_IDS, '六个技能必须一个不少');
   for (const skill of listed) {
-    assert.equal(skill.provider, 'ponytail-58fly', `${skill.name} 必须来自本插件`);
+    assert.equal(skill.provider, 'ds-ponytail', `${skill.name} 必须来自本插件`);
     assert.ok(skill.description.length > 0, `${skill.name} 的描述不能为空（宿主会整条抛错）`);
     // 长度口径与宿主一致：折叠后 UTF-16 长度，超了宿主会 slice 掉尾部的触发词。
     const folded = skill.description.replaceAll(/\s+/g, ' ').trim();

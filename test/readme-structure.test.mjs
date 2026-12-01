@@ -29,7 +29,7 @@ import {
 
 /** 一份合规矩的中文 README 骨架。 */
 const ZH = [
-  '<h1 align="center">🦥 dsh-ponytail</h1>',
+  '<h1 align="center">🦥 ds-ponytail</h1>',
   '',
   '**🌐 [中文](README.md) · [English](docs/README.en.md)**',
   '',
@@ -37,7 +37,7 @@ const ZH = [
   '',
   '```bash',
   '# 装插件',
-  'dsh plugin --profile web add dsh-ponytail-58fly',
+  'dsh plugin --profile web add ds-ponytail',
   '```',
   '',
   '<h2 align="center"><sub>SKILLS</sub><br>六个技能</h2>',
@@ -46,7 +46,7 @@ const ZH = [
 
 /** 与中文骨架结构一致的英文版。 */
 const EN = [
-  '<h1 align="center">🦥 dsh-ponytail</h1>',
+  '<h1 align="center">🦥 ds-ponytail</h1>',
   '',
   '**🌐 [English](docs/README.en.md) · [中文](README.md)**',
   '',
@@ -54,7 +54,7 @@ const EN = [
   '',
   '```bash',
   '# install the plugin',
-  'dsh plugin --profile web add dsh-ponytail-58fly',
+  'dsh plugin --profile web add ds-ponytail',
   '```',
   '',
   '<h2 align="center"><sub>SKILLS</sub><br>Six skills</h2>',

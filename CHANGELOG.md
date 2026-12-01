@@ -6,6 +6,43 @@
 
 （无）
 
+## [0.5.2] - 2026-12-01
+
+这一版只做一件事：**改名**。`dsh-ponytail-58fly` → `ds-ponytail`，包名、仓库名、
+配置目录名、设置面板命名空间、槽位 key、日志 scope、CSS 类名，全部一次改齐。
+
+### 变更
+
+- **npm 包名 `dsh-ponytail-58fly` → `ds-ponytail`**。
+  `dsh-ponytail` 这个名字在 npm 上已被 `ccll <cailei@live.com>` 于 2026-08-15
+  占用（也是 ponytail 的 DSH 移植，版本停在 0.2.0），我们无法使用。`ds-ponytail`
+  当前无人占用。**注意它比 `dsh-ponytail` 少一个 `h`**，不是笔误。
+- **GitHub 仓库 `58fly/dsh-ponytail-58fly` → `58fly/ds-ponytail`**。旧地址由 GitHub
+  自动 301 重定向，已有 clone 不必重做，但 `git remote set-url` 之后推拉更快。
+- **`PLUGIN_ID` 从 `ponytail-58fly` 改为 `ds-ponytail`**。这一个常量同时决定
+  `$DSH_HOME/ds-ponytail/` 配置目录、`ctx.settings` 命名空间、`systemPrompt` 段名、
+  技能 provider 名、客户端槽位 key。改它意味着**旧配置目录不再被读取**——0.5.1 及
+  更早版本的用户如果自定义过 `skillDir` 或 `defaultMode`，需要在新目录下重设一次。
+- **`cordis.patch.yml` 的条目 `id`/`name` 同步改为 `ds-ponytail`**。
+- **`verify` 的命名守卫放宽**：原先断言 `package.json#name === 'dsh-' + PLUGIN_ID`，
+  把 npm 生态的 `dsh-` 前缀当硬约束。现在改为断言 `package.json#name === PLUGIN_ID`，
+  仍然拦住真正会出事的标识漂移，但不再强制前缀。
+
+### 修复
+
+- **README 里两个过时的 tarball 示例**：`ds-ponytail-0.3.2.tgz` → `ds-ponytail-0.5.2.tgz`。
+  这两个示例从 0.3.2 之后就没跟上，读者照抄会找不到文件。
+
+### 不变
+
+- 六技能正文、统计口径、诊断归因、四档行为、`engines.dsh` 区间
+  （`>=0.2.0-rc.1 <0.2.3-0`）一律未动。
+
+### 已知边界
+
+- `docs/history/` 与 `.scratch/` 下的历史存档**故意不改**：它们记录的是当时真实发生
+  的包名与命令，改了就成了伪造记录。在这些文件里搜到 `dsh-ponytail-58fly` 是正常的。
+
 ## [0.5.1] - 2026-12-01
 
 ### 修复
@@ -169,7 +206,7 @@
 
 - **设置页面板重做成三张独立卡片**：档位配置、优先级诊断链、效率统计各占一张卡——二级底色、
   0.5px 三级边框、中等圆角、统一 12px 内边距，卡片头左侧小标题、右侧最多一个动作位。
-  页面标题只叫 `Ponytail`（`ponytail-58fly` 是槽位注册键与配置命名空间，代码标识一律不动）。
+  页面标题只叫 `Ponytail`（`ds-ponytail` 是槽位注册键与配置命名空间，代码标识一律不动）。
 - **四档改成真正的分段单选**：四段各带一句悬停短说明（性格一句话），完整对照收进 `?` 帮助的悬浮卡；
   `?` 是可 Tab 聚焦的按钮、带无障碍名，不靠鼠标也能拿到同样内容。
 - **一行状态行**：`生效 full · revision 12 · 被环境变量覆盖`（无覆盖写「无覆盖」）。覆盖关系只有
@@ -396,7 +433,7 @@ v0.1 是纯宿主侧发布（`dsh.client` 不声明、`lib/client.js` 不注册�
 
 ### 已知限制
 
-- **`skillDir` 缺省值是用户目录，不是包内目录**。`$DSH_HOME/ponytail-58fly/skills` 是给用户
+- **`skillDir` 缺省值是用户目录，不是包内目录**。`$DSH_HOME/ds-ponytail/skills` 是给用户
   放自定义技能的地方，安装包不会往里写（零写盘承诺）。发布物自带的 `cordis.patch.yml`
   已把 `skillDir` 声明成 `${package}/skills`，所以正常安装**装完即用**；只有当用户
   自己覆盖成空目录时才会降级为`（阶梯正文不可用，按最小可用改动执行。）`。

@@ -550,7 +550,7 @@ function requireStrictCodec(codec, endpoint, field) {
 | `base` | `projectForm(form, plainConfig(inheritedConfig(entry.fiber.runtime, resolved)))` | 组合/继承层，清空字段后回落到这里 |
 | `user` | `projectForm(form, override)` | 用户补丁层原文；**字段存在本身**才是「被覆盖」的证据 |
 
-`ns` 是宿主插件条目 id（`entry.options.id`），与本包 `PLUGIN_ID = 'ponytail-58fly'` 同源，所以客户端 `configForms.get(PLUGIN_ID)` 与宿主 `describe()` 指的是同一个命名空间。
+`ns` 是宿主插件条目 id（`entry.options.id`），与本包 `PLUGIN_ID = 'ds-ponytail'` 同源，所以客户端 `configForms.get(PLUGIN_ID)` 与宿主 `describe()` 指的是同一个命名空间。
 
 env 段的坑：客户端 platform 是 `browser`，`process.env` 是空对象，拿不到宿主进程的 `PONYTAIL_DEFAULT_MODE`。所以诊断链在客户端只能**按值归属反推**：谁的值等于 `value.defaultMode`，命中的就是哪一层；若 `value` 既不等于补丁层也不等于兜底，剩下的唯一可能就是 env。这条反推写成纯函数放在 `src/l0/diagnosis.ts`，env 行必须显式标注「按反推得出」而不是「实测」。
 

@@ -1,4 +1,4 @@
-<h1 align="center">🦥 dsh-ponytail</h1>
+<h1 align="center">🦥 ds-ponytail</h1>
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 *The smallest change that fully solves the task.*
 
-[![版本](https://img.shields.io/npm/v/dsh-ponytail-58fly?label=%E7%89%88%E6%9C%AC)](https://www.npmjs.com/package/dsh-ponytail-58fly)
+[![版本](https://img.shields.io/npm/v/ds-ponytail?label=%E7%89%88%E6%9C%AC)](https://www.npmjs.com/package/ds-ponytail)
 [![宿主](https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-DSH%200.2.x-4B8BBE)](https://github.com/deepseek-ai)
 [![技能](https://img.shields.io/badge/%E6%8A%80%E8%83%BD-6%20%E4%B8%AA-orange)]()
 [![依赖](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6%E4%BE%9D%E8%B5%96-0-brightgreen)]()
@@ -20,7 +20,7 @@
 
 ```bash
 # ① 把插件装进你的 profile（--profile 必填，官方模板：web / headless / acp / sdk）
-dsh plugin --profile web add dsh-ponytail-58fly
+dsh plugin --profile web add ds-ponytail
 
 # ② 重启 DSH 生效
 ```
@@ -31,13 +31,13 @@ dsh plugin --profile web add dsh-ponytail-58fly
 
 ```bash
 pnpm run build && npm pack
-dsh plugin --profile web add ./dsh-ponytail-58fly-0.3.2.tgz
+dsh plugin --profile web add ./ds-ponytail-0.5.2.tgz
 ```
 
 桌面版（Electron 独占的 profile，`dsh plugin` 会拒绝写入）：
 
 ```bash
-cd ~/.dsh/profiles/desktop && pnpm add /path/to/dsh-ponytail-58fly-0.3.2.tgz
+cd ~/.dsh/profiles/desktop && pnpm add /path/to/ds-ponytail-0.5.2.tgz
 ```
 
 <h2 align="center"><sub>CORE</sub><br>它做了什么</h2>
@@ -91,7 +91,7 @@ cd ~/.dsh/profiles/desktop && pnpm add /path/to/dsh-ponytail-58fly-0.3.2.tgz
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `defaultMode` | `enum` | 默认档位：`off` / `lite` / `full` / `ultra`，缺省 `full` |
-| `skillDir` | `string` | 技能目录。相对路径按 `$DSH_HOME` 解析，缺省 `$DSH_HOME/ponytail-58fly/skills` |
+| `skillDir` | `string` | 技能目录。相对路径按 `$DSH_HOME` 解析，缺省 `$DSH_HOME/ds-ponytail/skills` |
 | `locale` | `enum` | 语言：`zh` / `en`。Schemastery 已声明，当前无消费点 |
 
 三者都**不给默认值**：Cordis 校验会把缺省 fill 成显式配置，一旦给了默认值，「配过」与「没配过」就不可区分，设置面板会替用户撒谎。
@@ -106,7 +106,7 @@ export PONYTAIL_DEFAULT_MODE=ultra
 ```yaml
 # profile 的 cordis.patch.yml
 - patch:
-    - id: ponytail-58fly
+    - id: ds-ponytail
       config:
         defaultMode: ultra
 ```

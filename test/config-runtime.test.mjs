@@ -49,7 +49,7 @@ function fakeSettings(options = {}) {
       return [
         { ns: 'some-other-plugin', revision: 99, user: { defaultMode: 'off' } },
         {
-          ns: 'ponytail-58fly',
+          ns: 'ds-ponytail',
           revision: state.revision,
           user: state.patchMode === undefined ? {} : { defaultMode: state.patchMode },
         },
@@ -61,7 +61,7 @@ function fakeSettings(options = {}) {
       if (step === 'conflict') {
         // 模拟别的写入者抢先提交：宿主内部 revision 前进，本次带旧 revision 必失败。
         state.revision += 1;
-        const error = new Error('settings namespace "ponytail-58fly" changed since it was read');
+        const error = new Error('settings namespace "ds-ponytail" changed since it was read');
         error.code = 'SETTINGS_CONFLICT';
         error.expected = expectedRevision;
         error.actual = state.revision;
@@ -148,7 +148,7 @@ test('人为制造一次 SETTINGS_CONFLICT 后，下一次写入仍然成功（�
   assert.equal(state.mutateCalls.length, 2, '必须恰好写两次：失败一次 + 重试一次');
   assert.equal(state.mutateCalls[0].expectedRevision, 1);
   assert.equal(state.mutateCalls[1].expectedRevision, 2, '重试必须带刷新后的 revision');
-  assert.equal(state.mutateCalls[1].ns, 'ponytail-58fly');
+  assert.equal(state.mutateCalls[1].ns, 'ds-ponytail');
   assert.deepEqual(state.mutateCalls[1].ops, [{ op: 'set', path: ['defaultMode'], value: 'lite' }]);
   assert.equal(runtime.mode, 'lite', '写入成功后档位必须真的变了');
 });

@@ -43,7 +43,7 @@ async function bootHost(options = {}) {
     },
     describe() {
       state.describeCalls += 1;
-      return [{ ns: 'ponytail-58fly', revision: state.revision, user: state.patchMode === undefined ? {} : { defaultMode: state.patchMode } }];
+      return [{ ns: 'ds-ponytail', revision: state.revision, user: state.patchMode === undefined ? {} : { defaultMode: state.patchMode } }];
     },
     async mutate(ns, ops, expectedRevision) {
       state.mutateCalls.push({ ns, ops, expectedRevision });
@@ -69,7 +69,7 @@ test('没有 settings 服务：插件正常装载，档位由内置兜底决定'
   assert.equal(runtime.mode, 'full');
 
   const assembled = await ctx.systemPrompt.assemble(undefined);
-  const section = assembled.sections.find((item) => item.name === 'ponytail-58fly');
+  const section = assembled.sections.find((item) => item.name === 'ds-ponytail');
   assert.ok(section?.text.startsWith('PONYTAIL 已启用 · 档位：full'), '段正文：' + section?.text);
 
   const outcome = await runtime.setMode('lite');
@@ -123,7 +123,7 @@ test('settings 到位后，档位从 describe 的 user 投影读出来', async (
   assert.equal(snapshot.chain.length, 3);
 
   const assembled = await ctx.systemPrompt.assemble(undefined);
-  assert.ok(assembled.sections.find((item) => item.name === 'ponytail-58fly')?.text.startsWith('PONYTAIL 已启用 · 档位：lite'));
+  assert.ok(assembled.sections.find((item) => item.name === 'ds-ponytail')?.text.startsWith('PONYTAIL 已启用 · 档位：lite'));
 
   await fiber.dispose();
   await ctx.fiber.dispose();
@@ -138,7 +138,7 @@ test('settings/updated 广播触发重读，面板不靠轮询', async () => {
   const before = state.describeCalls;
 
   state.patchMode = 'ultra';
-  ctx.emit('settings/updated', 'ponytail-58fly');
+  ctx.emit('settings/updated', 'ds-ponytail');
   await settle();
 
   assert.ok(state.describeCalls > before, '收到广播必须重新 describe');
@@ -167,7 +167,7 @@ test('loader/volatile-update 广播也触发重读', async () => {
   // off 档位下提示段返回空串。注意 assemble() 的 sections 里它**仍然在**（宿主
   // 不在这一步过滤），真正丢掉空段的是 renderPrompt() —— 那才是发给模型的文本。
   const assembled = await ctx.systemPrompt.assemble(undefined);
-  const section = assembled.sections.find((item) => item.name === 'ponytail-58fly');
+  const section = assembled.sections.find((item) => item.name === 'ds-ponytail');
   assert.equal(section?.text, '', 'off 档位渲染空串');
   assert.equal(renderPrompt(assembled).includes('ponytail:'), false, '空段不得进入最终提示文本');
 
@@ -185,7 +185,7 @@ test('经真实注入的服务写入成功后，档位与诊断同时更新', as
   assert.equal(outcome.ok, true);
   assert.equal(runtime.mode, 'ultra');
   assert.equal(state.mutateCalls.length, 1);
-  assert.equal(state.mutateCalls[0].ns, 'ponytail-58fly');
+  assert.equal(state.mutateCalls[0].ns, 'ds-ponytail');
   assert.deepEqual(state.mutateCalls[0].ops, [{ op: 'set', path: ['defaultMode'], value: 'ultra' }]);
   assert.equal(state.mutateCalls[0].expectedRevision, 2, '必须带读到的 revision 做乐观锁');
 
@@ -205,7 +205,7 @@ test('卸载后监听真的断开，广播不再触达（热重载不积幽灵�
   await settle();
 
   const before = state.describeCalls;
-  ctx.emit('settings/updated', 'ponytail-58fly');
+  ctx.emit('settings/updated', 'ds-ponytail');
   ctx.emit('loader/volatile-update', [['defaultMode']]);
   await settle();
   assert.equal(state.describeCalls, before, '卸载后不得再 describe');

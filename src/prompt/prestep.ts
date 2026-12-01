@@ -54,7 +54,7 @@ export interface ReminderOptions {
 }
 
 /** 日志前缀，与插件名一致，方便用户在 `~/.dsh/logs` 里筛。 */
-const LOGGER_SCOPE = 'ponytail-58fly';
+const LOGGER_SCOPE = 'ds-ponytail';
 
 /**
  * 装上 `agent/pre-step` 监听器。

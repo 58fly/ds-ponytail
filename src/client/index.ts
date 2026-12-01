@@ -47,7 +47,7 @@ import {
 export const inject = ['slots'];
 
 /** 设置页左侧导航里的条目 id，也是 `only` 过滤用的键。 */
-const SECTION_ID = 'ponytail-58fly';
+const SECTION_ID = 'ds-ponytail';
 
 /** 导航里的排序位；宿主自带的一般在 0–40，我们排在它们之后。 */
 const SECTION_ORDER = 50;
@@ -56,7 +56,7 @@ const SECTION_ORDER = 50;
 const SECTION_LABEL = 'Ponytail';
 
 /** `ctx.inject` 等待失败时记日志用的 scope。 */
-const LOGGER_SCOPE = 'ponytail-58fly';
+const LOGGER_SCOPE = 'ds-ponytail';
 
 /**
  * 统计端点。与 `src/plugin.ts` 的 `STATS_PATH` 是同一个契约的两半，
@@ -338,7 +338,7 @@ export function apply(ctx: Context): void {
       return () => {
         notify = () => {};
       };
-    }, 'ponytail-58fly: 效率统计首次读取');
+    }, 'ds-ponytail: 效率统计首次读取');
 
     scope.effect(
       () =>
@@ -360,7 +360,7 @@ export function apply(ctx: Context): void {
             PonytailPanel,
           ),
         ),
-      'ponytail-58fly: 设置页面板',
+      'ds-ponytail: 设置页面板',
     );
   });
 

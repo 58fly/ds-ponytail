@@ -45,7 +45,7 @@ import type { PromptPorts } from './port.js';
 import type { LadderSource } from './source.js';
 
 /** 段名。宿主其它段都是 `命名空间:名字` 形态，插件段用包名短形式。 */
-export const SECTION_NAME = 'ponytail-58fly';
+export const SECTION_NAME = 'ds-ponytail';
 
 /** 段顺序，见文件头的槽位说明。 */
 export const SECTION_ORDER = 50;

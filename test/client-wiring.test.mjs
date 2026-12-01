@@ -84,7 +84,7 @@ async function loadClient() {
   }
   assert.equal(delivered.length, 1, '产物必须恰好调用一次 __ModuleLoader__.load');
   const spec = delivered[0];
-  assert.equal(spec.id, 'dsh-ponytail-58fly');
+  assert.equal(spec.id, 'ds-ponytail');
   return spec.factory(pageRequire);
 }
 
@@ -204,7 +204,7 @@ test('依赖齐了之后注册的是 settings.section，带 id/order/label，且
   assert.equal(state.registered.length, 1);
   const { entry, component } = state.registered[0];
   assert.equal(entry.name, 'settings.section');
-  assert.equal(entry.id, 'ponytail-58fly');
+  assert.equal(entry.id, 'ds-ponytail');
   assert.equal(entry.order, 50);
   assert.equal(entry.label, 'Ponytail');
   assert.equal(typeof entry.inject, 'function', 'inject 必须是工厂（renderer 只在渲染时调用它）');
@@ -293,7 +293,7 @@ test('面板接线抛错时降级成一条 warn，面板不出现但客户端条
       const scope = {
         configForms: {
           get() {
-            throw new Error('entry "ponytail-58fly" is not registered');
+            throw new Error('entry "ds-ponytail" is not registered');
           },
         },
         effect: () => () => {},

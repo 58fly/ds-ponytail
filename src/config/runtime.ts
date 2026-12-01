@@ -453,7 +453,7 @@ export class ConfigRuntime {
     if (fingerprint === this.#lastEmitted) return;
     this.#lastEmitted = fingerprint;
     if (this.#listeners.size === 0) return;
-    const logger = this.#ctx.logger('ponytail-58fly');
+    const logger = this.#ctx.logger('ds-ponytail');
     for (const listener of [...this.#listeners]) {
       try {
         listener();

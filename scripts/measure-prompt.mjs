@@ -26,7 +26,7 @@ import { runtimeOf, PRIORITY_ENV_NAME } from '../lib/plugin.js';
 import { renderModeUpdate, stripFrontmatter } from '../lib/prompt/ladder.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SECTION = 'ponytail-58fly';
+const SECTION = 'ds-ponytail';
 
 /** 等一次事件循环：ctx.plugin 是异步装载。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));

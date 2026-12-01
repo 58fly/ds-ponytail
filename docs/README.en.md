@@ -1,4 +1,4 @@
-<h1 align="center">🦥 dsh-ponytail</h1>
+<h1 align="center">🦥 ds-ponytail</h1>
 
 <div align="center">
 
@@ -8,7 +8,7 @@ Write less code. Reuse what already exists.
 
 *The smallest change that fully solves the task.*
 
-[![version](https://img.shields.io/npm/v/dsh-ponytail-58fly)](https://www.npmjs.com/package/dsh-ponytail-58fly)
+[![version](https://img.shields.io/npm/v/ds-ponytail)](https://www.npmjs.com/package/ds-ponytail)
 [![host](https://img.shields.io/badge/host-DSH%200.2.x-4B8BBE)](https://github.com/deepseek-ai)
 [![skills](https://img.shields.io/badge/skills-6-orange)]()
 [![runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)]()
@@ -20,7 +20,7 @@ Write less code. Reuse what already exists.
 
 ```bash
 # ① install into your profile (--profile is required; templates: web / headless / acp / sdk)
-dsh plugin --profile web add dsh-ponytail-58fly
+dsh plugin --profile web add ds-ponytail
 
 # ② restart DSH
 ```
@@ -31,13 +31,13 @@ Offline or behind a firewall, install from a tarball:
 
 ```bash
 pnpm run build && npm pack
-dsh plugin --profile web add ./dsh-ponytail-58fly-0.3.2.tgz
+dsh plugin --profile web add ./ds-ponytail-0.5.2.tgz
 ```
 
 Desktop app (Electron-owned profiles; `dsh plugin` refuses to write them):
 
 ```bash
-cd ~/.dsh/profiles/desktop && pnpm add /path/to/dsh-ponytail-58fly-0.3.2.tgz
+cd ~/.dsh/profiles/desktop && pnpm add /path/to/ds-ponytail-0.5.2.tgz
 ```
 
 <h2 align="center"><sub>CORE</sub><br>What it does</h2>
@@ -91,7 +91,7 @@ The host's slash gesture regex only accepts ASCII whitespace boundaries. Writing
 | Field | Type | Notes |
 | --- | --- | --- |
 | `defaultMode` | `enum` | Default level: `off` / `lite` / `full` / `ultra`; falls back to `full` |
-| `skillDir` | `string` | Skill directory. Relative paths resolve against `$DSH_HOME`; defaults to `$DSH_HOME/ponytail-58fly/skills` |
+| `skillDir` | `string` | Skill directory. Relative paths resolve against `$DSH_HOME`; defaults to `$DSH_HOME/ds-ponytail/skills` |
 | `locale` | `enum` | Language: `zh` / `en`. Declared in Schemastery; nothing consumes it yet |
 
 None of them carries a default value: Cordis validation fills missing fields with explicit config, and once a default exists "configured" and "never configured" become indistinguishable — the settings panel would lie on the user's behalf.
@@ -106,7 +106,7 @@ export PONYTAIL_DEFAULT_MODE=ultra
 ```yaml
 # your profile's cordis.patch.yml
 - patch:
-    - id: ponytail-58fly
+    - id: ds-ponytail
       config:
         defaultMode: ultra
 ```

@@ -22,7 +22,7 @@ import { DEFAULT_MODE, coerceMode, type RuntimeMode } from './mode.js';
 export const DIAGNOSIS_ENV_NAME = 'PONYTAIL_DEFAULT_MODE';
 
 /** 补丁层位置，与服务端 `priority.ts` 的 `PATCH_LOCATION` 同值。 */
-export const DIAGNOSIS_PATCH_LOCATION = 'cordis.patch.yml → ponytail-58fly.config.defaultMode';
+export const DIAGNOSIS_PATCH_LOCATION = 'cordis.patch.yml → ds-ponytail.config.defaultMode';
 
 /** 兜底层位置，与服务端 `priority.ts` 的 `FALLBACK_LOCATION` 同值。 */
 export const DIAGNOSIS_FALLBACK_LOCATION = 'src/l0/mode.ts → DEFAULT_MODE';

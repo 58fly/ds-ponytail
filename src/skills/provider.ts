@@ -46,7 +46,7 @@ import { isWithinRoot } from '../l0/within.js';
 import { SkillFrontmatterError, readSkillMarkdown } from './frontmatter.js';
 
 /** 本 provider 在宿主注册表里的名字；与包名一致，便于日志定位。 */
-export const PROVIDER_NAME = 'ponytail-58fly';
+export const PROVIDER_NAME = 'ds-ponytail';
 
 /**
  * 宿主内置技能的排位（`@deepseek-ai/dsh-skill/lib/types/index.d.ts` 里的

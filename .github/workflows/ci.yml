@@ -354,7 +354,7 @@ jobs:
           if (!patch.includes('insert:')) fail('patch 不是 insert: 形状（当前宿主只认 insert）');
           const block = patch.slice(patch.indexOf('insert:'));
           if (!block.includes(pkg.name)) fail('patch 里找不到包名 ' + pkg.name);
-          if (!block.includes('ponytail-58fly')) fail('patch 里找不到插件 id ponytail-58fly');
+          if (!block.includes('ds-ponytail')) fail('patch 里找不到插件 id ds-ponytail');
           // 故意**不**检查 config 段：skillDir 依赖用户的 profile 布局，写死在
           // bundle patch 里只能对某一种布局成立，用户覆盖又比 patch 优先级高。
           // 缺省不配 = 只降级不崩（技能面 0 个、阶梯走兜底），这条路有测例。

@@ -107,7 +107,7 @@ export function apply(ctx: Context, config: PonytailConfig): void {
       runtime.dispose();
       runtimes.delete(ctx);
     },
-    'ponytail-58fly: 配置运行时',
+    'ds-ponytail: 配置运行时',
   );
 
   // 2) 阶梯正文来源。skillDir 是 volatile 字段，读一次解包一次。
@@ -127,7 +127,7 @@ export function apply(ctx: Context, config: PonytailConfig): void {
     () => () => {
       source.dispose();
     },
-    'ponytail-58fly: 阶梯正文缓存',
+    'ds-ponytail: 阶梯正文缓存',
   );
 
   // 3) 会话状态。必须在提示段之前建好：段正文要读 baseline。
@@ -199,12 +199,12 @@ function attachSettingsChannel(ctx: Context, runtime: ConfigRuntime, stats: Stat
           offVolatile();
         };
       },
-      'ponytail-58fly: 配置变更监听',
+      'ds-ponytail: 配置变更监听',
     );
   });
   // 回调抛错时 Fiber 会 reject；不接住会变成未处理的 rejection 直接崩进程。
   void Promise.resolve(fiber).catch((error: unknown) => {
-    ctx.logger('ponytail-58fly').warn('settings 通道接线失败：' + describeError(error));
+    ctx.logger('ds-ponytail').warn('settings 通道接线失败：' + describeError(error));
   });
   // 8) 效率统计通道：同样可选接线。服务在就直接挂上，缺服务就子 fiber 不启动，
   //    面板显示「统计暂时读不到」——不影响档位、提示段与命令。
@@ -255,10 +255,10 @@ function attachStatsChannel(ctx: Context, stats: StatsHandle): void {
       return () => {
         off();
       };
-    }, 'ponytail-58fly: 效率统计路由');
+    }, 'ds-ponytail: 效率统计路由');
   });
   void Promise.resolve(fiber).catch((error: unknown) => {
-    ctx.logger('ponytail-58fly').warn('效率统计通道接线失败（面板将显示读不到）：' + describeError(error));
+    ctx.logger('ds-ponytail').warn('效率统计通道接线失败（面板将显示读不到）：' + describeError(error));
   });
 }
 

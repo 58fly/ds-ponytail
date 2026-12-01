@@ -15,7 +15,7 @@ import { StatsStore } from './store.js';
 import type { StatsSink, ProjectRef, StatsView } from './types.js';
 
 /** 本插件在宿主里的稳定标识，用作 logger scope。 */
-const LOGGER_SCOPE = 'ponytail-58fly';
+const LOGGER_SCOPE = 'ds-ponytail';
 
 /** 统计层对外的全部能力。 */
 export interface StatsHandle {

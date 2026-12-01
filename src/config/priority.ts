@@ -43,7 +43,7 @@ import {
 export const PRIORITY_ENV_NAME = 'PONYTAIL_DEFAULT_MODE';
 
 /** 补丁层在磁盘上的位置，用于诊断面板的 location 列。 */
-export const PATCH_LOCATION = 'cordis.patch.yml → ponytail-58fly.config.defaultMode';
+export const PATCH_LOCATION = 'cordis.patch.yml → ds-ponytail.config.defaultMode';
 
 /** 兜底层在源码里的位置，用于诊断面板的 location 列。 */
 export const FALLBACK_LOCATION = 'src/l0/mode.ts → DEFAULT_MODE';

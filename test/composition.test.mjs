@@ -60,7 +60,7 @@ test('装配后 prompt section 出现在 persona 之间，顺序可预测', asyn
   assert.deepEqual(names, [
     'harness:identity',
     'deployment:persona-prefix',
-    'ponytail-58fly',
+    'ds-ponytail',
     'deployment:persona-suffix',
   ]);
   await fiber.dispose();
@@ -73,8 +73,8 @@ test('section 的 text 是真实渲染结果，不是空串', async () => {
   const fiber = await ctx.plugin(Ponytail);
   await settle();
   const assembled = await ctx.systemPrompt.assemble(undefined);
-  const section = assembled.sections.find((item) => item.name === 'ponytail-58fly');
-  assert.ok(section, 'ponytail-58fly 段必须存在');
+  const section = assembled.sections.find((item) => item.name === 'ds-ponytail');
+  assert.ok(section, 'ds-ponytail 段必须存在');
   // assemble 只暴露 {name, text}，不含 order（#02 观测到的口径）。
   assert.deepEqual(Object.keys(section).sort(), ['name', 'text']);
   // #07 起段正文是真实的阶梯渲染（不是 #03 的占位一行）。这里装配时没有 agent，
@@ -114,7 +114,7 @@ test('skills provider 列出目录里的技能，rank 低于宿主内置档', as
     const list = await ctx.skills.list();
     assert.equal(list.length, 1);
     assert.equal(list[0].name, 'ponytail');
-    assert.equal(list[0].provider, 'ponytail-58fly');
+    assert.equal(list[0].provider, 'ds-ponytail');
     assert.equal(list[0].source, 'bundled');
     assert.equal(list[0].description, '懒人模式本体：六阶梯子。');
     assert.deepEqual(list[0].invocation, { modelInvocable: true, userInvocable: true });
@@ -147,10 +147,10 @@ test('卸载插件后 section 与技能目录一起清空，宿主服务仍在',
   const ctx = await bootHost();
   const fiber = await ctx.plugin(Ponytail);
   await settle();
-  assert.ok((await sectionNames(ctx)).includes('ponytail-58fly'));
+  assert.ok((await sectionNames(ctx)).includes('ds-ponytail'));
   await fiber.dispose();
   await settle();
-  assert.ok(!(await sectionNames(ctx)).includes('ponytail-58fly'), 'section 必须随 fiber 一起消失');
+  assert.ok(!(await sectionNames(ctx)).includes('ds-ponytail'), 'section 必须随 fiber 一起消失');
   assert.deepEqual(await ctx.skills.list(), [], 'provider 必须随 fiber 一起消失');
   // 宿主自己的段还在，说明我们只清了自己的注册。
   const names = await sectionNames(ctx);
@@ -163,7 +163,7 @@ test('config 的 defaultMode 合法值生效，缺省回落 DEFAULT_MODE', async
   const fiber = await ctx.plugin(Ponytail, { defaultMode: 'lite' });
   await settle();
   const section = async () =>
-    (await ctx.systemPrompt.assemble(undefined)).sections.find((s) => s.name === 'ponytail-58fly').text;
+    (await ctx.systemPrompt.assemble(undefined)).sections.find((s) => s.name === 'ds-ponytail').text;
   assert.ok((await section()).startsWith('PONYTAIL 已启用 · 档位：lite'));
   await fiber.dispose();
   await settle();
@@ -193,7 +193,7 @@ test('config 的非法档位被 schemastery 在校验期拒掉，不进入 apply
   }
   assert.match(message, /expected "off" \| "lite" \| "full" \| "ultra" but got "LITE"/);
   // 校验失败后 section 一个都不该多出来。
-  assert.ok(!(await sectionNames(ctx)).includes('ponytail-58fly'));
+  assert.ok(!(await sectionNames(ctx)).includes('ds-ponytail'));
   await ctx.fiber.dispose();
 });
 
@@ -220,10 +220,10 @@ test('连起两轮装配不残留（热重载等价场景）', async () => {
   for (let round = 0; round < 2; round += 1) {
     const fiber = await ctx.plugin(Ponytail);
     await settle();
-    assert.ok((await sectionNames(ctx)).includes('ponytail-58fly'));
+    assert.ok((await sectionNames(ctx)).includes('ds-ponytail'));
     await fiber.dispose();
     await settle();
-    assert.ok(!(await sectionNames(ctx)).includes('ponytail-58fly'));
+    assert.ok(!(await sectionNames(ctx)).includes('ds-ponytail'));
   }
   await ctx.fiber.dispose();
 });

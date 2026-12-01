@@ -463,7 +463,7 @@ function ModeCard(props: {
   return (
     <Card title={title} action={reset} compact={compact}>
       <SegmentedControl
-        id="ponytail-58fly-mode"
+        id="ds-ponytail-mode"
         label="Ponytail 档位"
         value={diagnosis.effective}
         disabled={busy || !snapshot.writable}
@@ -735,7 +735,7 @@ function DiagnosisCard(props: {
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="ponytail-58fly-diagnosis"
+        aria-controls="ds-ponytail-diagnosis"
         onClick={() => setOpen((value) => !value)}
         style={{
           display: 'flex',
@@ -763,7 +763,7 @@ function DiagnosisCard(props: {
       </button>
 
       {open ? (
-      <div id="ponytail-58fly-diagnosis" role="group" aria-label={pipeLabel(attribution)} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div id="ds-ponytail-diagnosis" role="group" aria-label={pipeLabel(attribution)} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {attribution.levels.map((level) => (
           <div
             key={level.level}
@@ -826,7 +826,7 @@ export function PonytailPanel(props: PonytailPanelProps): ReactNode {
   return (
     <div
       ref={ref}
-      className="dsh-ponytail-panel"
+      className="ds-ponytail-panel"
       style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}
     >
       {/* 页头只留品牌名。原来那句自我定位（「给开发者看的调试面板…」）是在向读者
@@ -840,7 +840,7 @@ export function PonytailPanel(props: PonytailPanelProps): ReactNode {
         <p style={{ margin: 0 }}>
           当前部署没有把该插件的配置面暴露给这个客户端。档位仍然可以改：用
           <code> /ponytail &lt;档位&gt;</code> 命令，或直接编辑 <code>cordis.patch.yml</code> 里的
-          <code> ponytail-58fly.config.defaultMode</code>。
+          <code> ds-ponytail.config.defaultMode</code>。
         </p>
       ) : null}
 

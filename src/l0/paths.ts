@@ -18,7 +18,7 @@ export const DSH_HOME_DIR_NAME = '.dsh';
  * 与包名一致：技能够不着它，配置面板靠它定位。改名时这一处要跟着改，
  * 且必须与 package.json#name 保持一致（见 README 的"命名"一节）。
  */
-export const PLUGIN_ID = 'ponytail-58fly';
+export const PLUGIN_ID = 'ds-ponytail';
 
 /**
  * 展开开头的 ~ 为家目录。

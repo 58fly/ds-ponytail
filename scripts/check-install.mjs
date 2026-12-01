@@ -20,16 +20,16 @@
  * system-prompt / skill / skill-filesystem / commands / 插件 装进同一棵树，
  * 然后断言：
  *   1. `ctx.skills.list()` 里有六个 ponytail-* 技能；
- *   2. `ctx.systemPrompt.assemble()` 里的 `ponytail-58fly` section 非空；
+ *   2. `ctx.systemPrompt.assemble()` 里的 `ds-ponytail` section 非空；
  *   3. 换档位重启后 section 内容随之变化（off → full → ultra）；
  *   4. 整个过程在 `$DSH_HOME` 里不新增任何路径（零垃圾）。
  * 它不认识 dsh-app-boot：那玩意儿的 bundle 层会去解析几十个 @deepseek-ai/dsh-*，
  * 在零依赖 profile 里必然 ERR_MODULE_NOT_FOUND，与本包无关。
  *
  * 用法：
- *   node scripts/check-install.mjs --mode tarball --tarball ./dsh-ponytail-58fly-0.1.0.tgz
+ *   node scripts/check-install.mjs --mode tarball --tarball ./ds-ponytail-0.1.0.tgz
  *   node scripts/check-install.mjs --mode link
- *   node scripts/check-install.mjs --mode assemble --tarball ./dsh-ponytail-58fly-0.1.0.tgz
+ *   node scripts/check-install.mjs --mode assemble --tarball ./ds-ponytail-0.1.0.tgz
  *   node scripts/check-install.mjs --mode assemble --selftest
  */
 
@@ -379,7 +379,7 @@ async function assembleProbe(profileDirPath, pluginDir, beforeInstall) {
 
   // 提示词段的注册名在插件源码里叫 SECTION_NAME（src/prompt/index.ts），
   // 与包名/PLUGIN_ID 都不是同一个字符串，探针必须用同一个常量。
-  const SECTION_NAME = 'ponytail-58fly';
+  const SECTION_NAME = 'ds-ponytail';
   const bundledSkillDir = join(pluginDir, 'skills');
   /** 按 profile 的真实形态搭一棵最小的宿主树：技能面 + 提示词面 + 命令面 + 插件。 */
   const entriesFor = (skillDirOverride, treeHome) => [

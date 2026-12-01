@@ -35,7 +35,7 @@ import type { ProjectBucket, StatsView } from '../stats/types.js';
 export const COMMAND_NAME = 'ponytail-gain';
 
 /** 命令名对应的日志 scope。 */
-const LOGGER_SCOPE = 'ponytail-58fly';
+const LOGGER_SCOPE = 'ds-ponytail';
 
 /** 基线出处：与 `BASELINE` 的每一行同源，这里取一次给页脚用。 */
 const BASELINE_SOURCE = BASELINE.outputTokens.source;

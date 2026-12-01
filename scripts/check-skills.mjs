@@ -200,7 +200,7 @@ function githubHeaders() {
   const token = process.env['GITHUB_TOKEN'];
   return {
     accept: 'application/vnd.github+json',
-    'user-agent': 'dsh-ponytail-58fly-check',
+    'user-agent': 'ds-ponytail-check',
     ...(token === undefined || token === '' ? {} : { authorization: 'Bearer ' + token }),
   };
 }

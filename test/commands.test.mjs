@@ -59,7 +59,7 @@ async function bootHost(options = {}) {
       return '/home/u/.dsh/profiles/desktop/cordis.patch.yml';
     },
     describe() {
-      return [{ ns: 'ponytail-58fly', revision: state.revision, user: state.patchMode === undefined ? {} : { defaultMode: state.patchMode } }];
+      return [{ ns: 'ds-ponytail', revision: state.revision, user: state.patchMode === undefined ? {} : { defaultMode: state.patchMode } }];
     },
     async mutate(ns, ops, expectedRevision) {
       state.mutateCalls.push({ ns, ops, expectedRevision });

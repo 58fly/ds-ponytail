@@ -1,4 +1,4 @@
-# dsh-ponytail-58fly 的 bundle patch。
+# ds-ponytail 的 bundle patch。
 #
 # 宿主 dsh-app-boot 按 package.json#dsh.bundle.patch 找到本文件，把它叠进 profile
 # 的配置图（bundle 层先应用，用户自己的 cordis.patch.yml 后应用）。
@@ -13,7 +13,7 @@
 # 而宿主读 bundle patch 时不做变量展开，也写不成绝对路径。用户要换技能目录时
 # 在自己 profile 的 cordis.patch.yml 里覆盖这个值即可（用户层优先级更高）。
 - insert:
-    - id: ponytail-58fly
-      name: "dsh-ponytail-58fly"
+    - id: ds-ponytail
+      name: "ds-ponytail"
       config:
         skillDir: "${package}/skills"
