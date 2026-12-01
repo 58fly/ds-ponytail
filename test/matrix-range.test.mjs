@@ -16,25 +16,42 @@ import { test } from 'node:test';
 
 import { classifyMatrixDiff, satisfiesRange } from '../scripts/dsh-matrix.mjs';
 
-/** 当前仓库承诺的区间。0.3.0 线要等宿主真发版实测过再抬，所以上界停在 0.3.0-0。 */
-const RANGE = '>=0.2.0-rc.1 <0.3.0-0';
+/**
+ * 当前仓库承诺的区间。
+ *
+ * 上界停在 `<0.2.3-0` 而不是 `<0.3.0-0`：0.2.3-alpha.1 起宿主把 cordis 提到
+ * 4.2.0-alpha.2，且 `dsh-system-prompt` 新增 `sessionProjections` 注入。缺该服务时
+ * `SystemPrompt` 静默不提供 `systemPrompt`，本插件 `inject` 缺一个就整个 `apply` 不执行
+ * ——装上但什么都不注册，比装不上更糟。承诺覆盖不到的地方就不要承诺。
+ * 等 0.2.3 线转正、实测跑绿之后再抬。
+ */
+const RANGE = '>=0.2.0-rc.1 <0.2.3-0';
 
-test('satisfiesRange：0.2 线全部版本在内（含未发布的未来 patch/minor）', () => {
+test('satisfiesRange：0.2.2 线全部版本在内（含未发布的未来 patch）', () => {
   for (const version of [
     '0.2.0-rc.1',
     '0.2.0',
     '0.2.1-rc.5',
     '0.2.2-rc.1',
     '0.2.2',
-    '0.2.3',
-    '0.2.99',
+    '0.2.2-rc.5',
+    '0.2.2-rc.99',
   ]) {
     assert.equal(satisfiesRange(version, RANGE), true, version + ' 应在上界内');
   }
 });
 
-test('satisfiesRange：0.3 线一律在外，0.3.0-0 也不例外', () => {
-  for (const version of ['0.3.0-0', '0.3.0', '0.3.0-rc.1', '0.3.1', '1.0.0']) {
+test('satisfiesRange：0.2.3 线一律在外，alpha 也不例外', () => {
+  for (const version of [
+    '0.2.3-0',
+    '0.2.3-alpha.1',
+    '0.2.3-alpha.3',
+    '0.2.3-rc.1',
+    '0.2.3',
+    '0.3.0-0',
+    '0.3.0',
+    '1.0.0',
+  ]) {
     assert.equal(satisfiesRange(version, RANGE), false, version + ' 应被上界挡住');
   }
 });
@@ -61,10 +78,10 @@ test('classifyMatrixDiff：漏格进 missing，多格进 extra，且 extra 带�
 });
 
 test('classifyMatrixDiff：区间内但尚未发布的预填格单独成一种成因', () => {
-  // 0.2.5 在区间内，但 registry 里还没有它 —— 这正是「宿主没发，先别预填格」的场景。
+  // 0.2.2-rc.9 在区间内，但 registry 里还没有它 —— 这正是「宿主没发，先别预填格」的场景。
   const diff = classifyMatrixDiff({
     expected: ['0.2.0-rc.1'],
-    matrix: ['0.2.0-rc.1', '0.2.5'],
+    matrix: ['0.2.0-rc.1', '0.2.2-rc.9'],
     range: RANGE,
     published: ['0.2.0-rc.1', '0.2.1-rc.1', '0.2.2-rc.1'],
   });
@@ -72,7 +89,7 @@ test('classifyMatrixDiff：区间内但尚未发布的预填格单独成一种�
   assert.deepEqual(diff.missing, []);
   assert.deepEqual(
     diff.extra.map((entry) => entry.version),
-    ['0.2.5'],
+    ['0.2.2-rc.9'],
   );
   assert.equal(diff.extra[0].reason, 'unpublished');
 });
@@ -104,10 +121,10 @@ function upperBoundAccepted(enginesDsh) {
 }
 
 test('上界守卫：当前值通过，跨大版本与放水下界都被拦', () => {
-  assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.3.0-0'), true);
+  assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.2.3-0'), true);
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.4.0-0'), true, '同 major 内抬上界是正常操作，不该红');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <1.0.0-0'), false, '跨大版本的上界等于没写');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <2.0.0-0'), false);
-  assert.equal(upperBoundAccepted('>=0.1.0 <0.3.0-0'), false, '放宽下界等于放弃唯一的版本闸门');
+  assert.equal(upperBoundAccepted('>=0.1.0 <0.2.3-0'), false, '放宽下界等于放弃唯一的版本闸门');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1'), false, '上界必须显式存在');
 });

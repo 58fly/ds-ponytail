@@ -1,6 +1,6 @@
 {
   "name": "dsh-ponytail-58fly",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": false,
   "type": "module",
   "description": "A lazy-mode plugin for DeepSeek Harness: mode-graded decision guidance, fence-aware prompt filtering and a two-language skill catalog.",
@@ -62,7 +62,7 @@
   },
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.0-rc.1 <0.2.3-0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",

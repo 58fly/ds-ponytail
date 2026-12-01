@@ -2,7 +2,7 @@
 /**
  * 断言 CI 的 compat 矩阵穷举了 engines.dsh 区间内的**全部**已发布版本。
  *
- * 为什么要有它：engines.dsh 是对用户的兼容承诺（`>=0.2.0-rc.1 <0.3.0-0`），
+ * 为什么要有它：engines.dsh 是对用户的兼容承诺（`>=0.2.0-rc.1 <0.2.3-0`），
  * 承诺的每一格都该有人真跑过。但矩阵是手写的常量，engines.dsh 是另一处常量——
  * 两者一旦漂移，就会出现"声明支持 0.2.3，CI 只跑到 0.2.2"这种没人能发现的洞。
  * 这个脚本把"区间"和"矩阵"放在一起验：从 npm registry 取真实版本表，用 semver
@@ -56,7 +56,7 @@ const KNOWN_PUBLISHED = [
  * verify / 本脚本都要能在零依赖下跑。
  *
  * @param version - 待判定的版本串，例如 `0.2.1-rc.5`。
- * @param range - 形如 `>=0.2.0-rc.1 <0.3.0-0` 的区间。
+ * @param range - 形如 `>=0.2.0-rc.1 <0.2.3-0` 的区间。
  * @returns 是否落在区间内。
  */
 export function satisfiesRange(version, range) {
@@ -119,7 +119,7 @@ export function satisfiesRange(version, range) {
  * 把「区间内应有的版本」与「矩阵里写着的版本」比对成两份差异清单。
  *
  * 抽成纯函数是为了能离线单测（与 `verify-published.mjs` 里 `classifyMissing` 同一理由）：
- * 这里最容易错的不是「漏了谁」，而是 `extra` 的**成因**。打开上界（`<0.3.0-0`）之后，
+ * 这里最容易错的不是「漏了谁」，而是 `extra` 的**成因**。上界之外还有版本时，
  * 矩阵里出现一个不该有的格子有两种完全不同的原因：
  *
  *   `out-of-range`  该版本压根不在 engines.dsh 承诺里 —— 写错了区间或写错了版本号；

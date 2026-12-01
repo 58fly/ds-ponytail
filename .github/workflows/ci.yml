@@ -2,7 +2,7 @@
 #
 #   quality  —— 在当前 dsh（0.2.2-rc.1）上，四条链路是否全绿：typecheck / build / verify / test，
 #               外加三道内容门：check:skills（技能契约）/ check:readme（README 骨架）/ check:matrix（区间覆盖）。
-#   compat   —— 在 engines.dsh 声明的整个范围上（0.2.0-rc.1 … 0.2.3-alpha.3，共 22 个已发布版本）
+#   compat   —— 在 engines.dsh 声明的整个范围上（0.2.0-rc.1 … 0.2.2-rc.5，共 19 个已发布版本）
 #               逐格跑四条链路，并在每格真装一次、真装配一次。矩阵与 registry 的一致性由
 #               scripts/dsh-matrix.mjs 断言（engines.dsh 改了而本表没跟上 = 红）。
 #               注意 build 必须跑：TS2742（声明文件写出 schemastery 的物理路径）只在旧版
@@ -92,8 +92,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # engines.dsh 写的是 >=0.2.0-rc.1 <0.3.0-0。这里**穷举** npm 上落在这个区间里的
-        # 全部 22 个版本，而不是抽两格：区间是给用户看的承诺，承诺的每一格都该有人跑过。
+        # engines.dsh 写的是 >=0.2.0-rc.1 <0.2.3-0。这里**穷举** npm 上落在这个区间里的
+        # 全部 19 个版本，而不是抽两格：区间是给用户看的承诺，承诺的每一格都该有人跑过。
+        #
+        # 上界为什么停在 0.2.3-0 而不是 0.3.0-0：0.2.3-alpha.1 起宿主把 cordis 提到
+        # 4.2.0-alpha.2，且 dsh-system-prompt 新增 sessionProjections 注入。缺该服务时
+        # SystemPrompt 静默不提供 systemPrompt，而本插件 inject 里缺一个就整个 apply 不执行——
+        # 装上但什么都不注册，是最坏的一种失败。承诺覆盖不到的地方，就不要承诺。
         # 新增版本时由 scripts/dsh-matrix.mjs 从 registry 算出来并断言与本表一致
         # （见 quality job 的"矩阵已覆盖 registry 全系列"一步）。
         dsh:
@@ -116,9 +121,6 @@ jobs:
           - '0.2.2-rc.3'
           - '0.2.2-rc.4'
           - '0.2.2-rc.5'
-          - '0.2.3-alpha.1'
-          - '0.2.3-alpha.2'
-          - '0.2.3-alpha.3'
     steps:
       - uses: actions/checkout@v4
 

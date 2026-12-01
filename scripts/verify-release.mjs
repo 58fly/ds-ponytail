@@ -40,11 +40,17 @@ const LEGACY_VERSIONS = new Set()
 const NPM_INTERNAL_VERSIONS = new Set(['0.0.0-stage'])
 
 /**
- * 产地签名开关（publish.yml 的 `npm publish --provenance`）上线之前发的版本。
- * 它们没有 SLSA provenance 是历史事实，不是本次发布漏签，不该让门禁永远红。
- * 只往这里加已经发布、且确实没签的旧版本；新版本一个都不许进来。
+ * 没有产地签名的已发布版本。两种成因，都不可逆——签名补不回来，只能重发一个版本。
+ *
+ *   0.2.0 / 0.2.1   `publish.yml` 的 `--provenance` 开关上线之前发的。
+ *   0.5.0           本地手工 `npm publish` 抢在 CI 前面落地，CI 随后 E409。
+ *                    CI 那条 run 已经签好并推到了 Sigstore 透明日志，但包名被占，
+ *                    签名与包对不上，只能作废。
+ *
+ * 往这里加一条等于承认「这个版本没签」，所以每一条都要写清成因。
+ * 新版本必须走 CI 发布，不许再手工 `npm publish`。
  */
-const NO_PROVENANCE_VERSIONS = new Set(['0.2.0', '0.2.1'])
+const NO_PROVENANCE_VERSIONS = new Set(['0.2.0', '0.2.1', '0.5.0'])
 
 const failures = []
 const notes = []

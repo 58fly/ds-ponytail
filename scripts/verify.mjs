@@ -178,7 +178,7 @@ check(
   Number.isFinite(upperMajor) && upperMajor === lowerMajor,
   'engines.dsh 的上界必须留在宿主的同一条大版本线上：本包下界是 ' + LOWER_BOUND +
     '，上界的 major 段也必须是 ' + (Number.isFinite(lowerMajor) ? lowerMajor : 'N') +
-    '（例如 `<0.3.0-0`）。上界的意义是「我们在这个区间上真跑过矩阵」，' +
+    '（例如 `<0.2.3-0`）。上界的意义是「我们在这个区间上真跑过矩阵」，' +
     '跨大版本等于没写上界，而只判断首段是否有限也拦不住它。实际是 ' + (upperBound ?? '(缺)') + '。',
 );
 
