@@ -52,6 +52,13 @@ const NPM_INTERNAL_VERSIONS = new Set(['0.0.0-stage'])
  */
 const NO_PROVENANCE_VERSIONS = new Set(['0.2.0', '0.2.1', '0.5.0'])
 
+/** 豁免成因，逐条写清，免得读者以为全都是「开关还没上线」。 */
+const NO_PROVENANCE_REASONS = new Map([
+  ['0.2.0', '发布时还没有产地签名开关'],
+  ['0.2.1', '发布时还没有产地签名开关'],
+  ['0.5.0', '本地手工 npm publish 抢在 CI 前面落地，CI 随后 E409；签名补不回来'],
+])
+
 const failures = []
 const notes = []
 
@@ -180,7 +187,7 @@ if (process.argv.includes('--verify')) {
       for (const v of coverage.older) {
         if (NPM_INTERNAL_VERSIONS.has(v)) continue
         if (NO_PROVENANCE_VERSIONS.has(v)) {
-          notes.push(`  （历史遗留，豁免）${v} 发布时还没有产地签名开关`)
+          notes.push(`  （豁免）${v}：${NO_PROVENANCE_REASONS.get(v) ?? '未记录成因'}`)
           continue
         }
         fail(`registry 上的 ${v} 没有产地签名，又不在豁免表里`,
