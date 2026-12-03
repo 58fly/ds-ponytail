@@ -237,3 +237,48 @@ test('本地抄的 BUNDLED_SKILL_RANK 与宿主真实值一致', () => {
   assert.equal(RANK_IS_BELOW_BUNDLED, true);
   assert.ok(PONYTAIL_SKILL_RANK < BUNDLED_SKILL_RANK);
 });
+
+test('宿主没有 sessions 服务时，pre-step 不产生降级 warn 且原样放行', async () => {
+  // 为什么必须有这条：0.5.2 的 `cwdOf` 直接写 `ctx.sessions.get(...)`，而 `sessions`
+  // 没写进 `inject`，Cordis 的 Proxy 会抛 `cannot get property "sessions" without
+  // inject`。这个抛错落在 prestep 的 try 块里，被吞成一条 `档位提醒注入失败` 的
+  // warn，于是 `onTurn` 一次都记不到——面板恒为 0，且连带档位 reminder 一起失效。
+  // 桩对象测不出这条：桩不会模拟 Proxy 的 inject 规则。所以用真实 Cordis，
+  // 且**刻意不装 SessionStore**，正好复现宿主缺服务的形态。
+  const ctx = await bootHost();
+  const fiber = await ctx.plugin(Ponytail);
+  await settle();
+
+  const warnings = [];
+  const originalWarn = ctx.logger;
+  // 捕获插件自己那条 warn：它是这个 bug 唯一的可见痕迹。
+  const spied = (name) => {
+    const logger = originalWarn(name);
+    return {
+      ...logger,
+      warn: (message) => {
+        warnings.push(String(message));
+        logger.warn(message);
+      },
+    };
+  };
+  ctx.logger = spied;
+
+  const carrier = { [Context.filter]: () => true };
+  const enter = () => Promise.resolve({ kind: 'enter', messages: [] });
+  for (let round = 0; round < 3; round += 1) {
+    const decision = await ctx.waterfall(carrier, 'agent/pre-step', { agent: { id: 'sess-1' }, signal: { aborted: false } }, enter);
+    assert.equal(decision.kind, 'enter', 'pre-step 必须原样放行');
+  }
+
+  ctx.logger = originalWarn;
+  assert.deepEqual(
+    warnings.filter((line) => line.includes('档位提醒注入失败')),
+    [],
+    '缺 sessions 服务时不该再断链，实得 warn：' + JSON.stringify(warnings),
+  );
+
+  await fiber.dispose();
+  await settle();
+  await ctx.fiber.dispose();
+});

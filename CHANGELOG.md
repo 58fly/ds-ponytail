@@ -6,6 +6,38 @@
 
 （无）
 
+## [0.5.3] - 2026-12-03
+
+这一版修一个让设置面板效率统计**永远显示 0** 的 bug。统计埋点本身没坏，
+坏的是取 cwd 的那一行读了一个没声明的服务。
+
+### 修复
+
+- **设置面板「效率统计」恒为 0，且切档后的档位提醒不注入**。
+  根因在 `src/plugin.ts` 的 `cwdOf`：它直接写 `ctx.sessions.get(...)`，而插件
+  的 `inject` 只声明了 `systemPrompt` 与 `skills`。Cordis 对未声明的服务一律抛
+  `cannot get property "sessions" without inject`；这个抛错落在 `agent/pre-step`
+  监听器的 `try` 块里，被吞成一条 `档位提醒注入失败` 的 warn，于是
+  `stats.onTurn()` 一次都没执行——面板读到的永远是空快照。
+  **连带损失比统计更大**：同一条链路负责切档后的 reminder 注入，它也跟着失效了。
+
+  修法不是把 `sessions` 写进 `inject`。那样缺该服务的宿主上整个插件都不激活
+  （测试宿主就没有），为一项统计赔上档位与 reminder 不划算。改成
+  `ctx.inject(['sessions'], ...)` 软接线：服务在就绑定，不在就返回 `null`，
+  统计按 `(unknown)` 归桶，插件其余部分照常工作。这与既有的 settings 通道
+  是同一种写法。
+
+### 新增
+
+- 回归测试 `宿主没有 sessions 服务时，pre-step 不产生降级 warn 且原样放行`。
+  用真实 Cordis、刻意不装 `SessionStore`、跑三次 pre-step 并断言没有降级 warn。
+  桩对象测不出这条：bug 恰恰出在「未声明 inject 就读服务会抛错」这条真实规则上。
+  已验证有效性——把实现回退成 `ctx.sessions.get(...)` 后该测试失败。
+
+### 不变
+
+- 统计口径、诊断归因、四档行为、六技能正文、`engines.dsh` 区间一律未动。
+
 ## [0.5.2] - 2026-12-01
 
 这一版只做一件事：**改名**。`dsh-ponytail-58fly` → `ds-ponytail`，包名、仓库名、

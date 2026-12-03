@@ -12,6 +12,7 @@
  * 反向 import 会在 verify 脚本里被判失败（见 scripts/verify.mjs 的分层检查）。
  */
 import type { Context } from '@deepseek-ai/cordis';
+import type { SessionId } from '@deepseek-ai/dsh-session';
 import type {} from '@deepseek-ai/dsh-settings';
 
 import type {} from './config/events.js';
@@ -141,6 +142,15 @@ export function apply(ctx: Context, config: PonytailConfig): void {
   //     为什么这个方法在这里造：只有装配入口同时看得见两层，而分层矩阵要求
   //     prompt 与 config / state 互不可见（scripts/verify.mjs 第 3 组）。
   //     mode 必须是 getter：写成字段会冻结成构造时的快照，之后切档不生效。
+  //
+  //     cwd 的取法：**不能**在这里直接写 `ctx.sessions.get(...)`。Cordis 的 Proxy
+  //     对没写进 `inject` 的服务一律抛 `cannot get property "sessions" without
+  //     inject`，而这个抛错发生在 pre-step 的 try 块里，会被吞成一条 warn，
+  //     于是 `onTurn` 一次都记不到——0.5.2 面板恒为 0 的实测根因。
+  //     也不能把 `sessions` 塞进 `inject`：它是硬依赖，缺该服务的宿主上整个插件
+  //     不激活（测试宿主就没有），为一项统计赔上档位与 reminder 不划算。
+  //     所以走与 settings / 统计通道相同的软接线：服务在就绑定，不在就 null。
+  const sessionCwd = attachSessionCwd(ctx);
   const ports: PromptPorts = {
     get mode(): RuntimeMode {
       return runtime.mode;
@@ -148,10 +158,7 @@ export function apply(ctx: Context, config: PonytailConfig): void {
     ensure: (sessionId, fallback) => sessions.ensure(sessionId, fallback),
     // cwd 是会话创建时定下的绝对路径，此后不变。取不到就给 null，由统计层
     // 归到 `(unknown)` 桶——绝不在这里编一个假路径。
-    // 为什么读 `ctx.sessions` 而不是 `ctx.workspaceRegistry`：后者要新增一个
-    // devDependency 并把它写进 `inject`，缺该服务的宿主上整个插件会不激活；
-    // 而 `sessions` 是宿主核心服务，永远在。
-    cwdOf: (sessionId) => ctx.sessions.get(sessionId)?.header.cwd ?? null,
+    cwdOf: (sessionId) => sessionCwd.get(sessionId),
   };
 
   // 4) 提示段（前缀，只认 baseline）。
@@ -167,6 +174,43 @@ export function apply(ctx: Context, config: PonytailConfig): void {
 
   // 7) settings 通道：可选接线。缺服务时子 fiber 根本不启动，主插件照常跑。
   attachSettingsChannel(ctx, runtime, stats);
+}
+
+/**
+ * 把宿主的会话服务接成"按会话 id 取 cwd"的只读函数。
+ *
+ * 为什么用 `ctx.inject` 而不是直接读 `ctx.sessions`：后者在没写进 `inject` 时
+ * 会抛错（Cordis Proxy 的规则），而这个函数是在 pre-step 的 try 块里被调用的，
+ * 抛错会被吞成一条 warn、连带整条 reminder 注入一起失效——这正是 0.5.2 面板
+ * 恒为 0 的原因。`ctx.inject` 起的是子 fiber，服务缺席时回调不执行，
+ * 本函数安静地返回 null，插件其余部分照常工作。
+ *
+ * 也不能把 `sessions` 写进 `inject`：它是硬依赖，缺该服务的宿主上整个插件
+ * 不激活（连档位与 reminder 一起没），为一项统计不值。
+ * @param ctx - 插件上下文。
+ * @returns 取 cwd 的函数；服务未就绪时恒返回 null。
+ */
+function attachSessionCwd(ctx: Context): { get(sessionId: SessionId): string | null } {
+  // 服务就绪时把真实实现换进来；没就绪就一直是 null。
+  // 用闭包变量而不是让调用方每次试探：`cwdOf` 每步都会被调，探测成本要付一次。
+  let resolve: ((sessionId: SessionId) => string | null) | undefined;
+  const fiber = ctx.inject(['sessions'], (scope) => {
+    resolve = (sessionId) => scope.sessions.get(sessionId)?.header.cwd ?? null;
+  });
+  void Promise.resolve(fiber).catch((error: unknown) => {
+    ctx.logger('ds-ponytail').warn('会话服务接线失败（统计将按 (unknown) 归桶）：' + describeError(error));
+  });
+  return {
+    get: (sessionId) => {
+      if (resolve === undefined) return null;
+      try {
+        return resolve(sessionId);
+      } catch {
+        // 服务在但形状变了（宿主升级）：丢掉这一笔分桶，绝不让 pre-step 断链。
+        return null;
+      }
+    },
+  };
 }
 
 /**

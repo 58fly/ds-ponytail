@@ -31,13 +31,13 @@ dsh plugin --profile web add ds-ponytail
 
 ```bash
 pnpm run build && npm pack
-dsh plugin --profile web add ./ds-ponytail-0.5.2.tgz
+dsh plugin --profile web add ./ds-ponytail-0.5.3.tgz
 ```
 
 桌面版（Electron 独占的 profile，`dsh plugin` 会拒绝写入）：
 
 ```bash
-cd ~/.dsh/profiles/desktop && pnpm add /path/to/ds-ponytail-0.5.2.tgz
+cd ~/.dsh/profiles/desktop && pnpm add /path/to/ds-ponytail-0.5.3.tgz
 ```
 
 <h2 align="center"><sub>CORE</sub><br>它做了什么</h2>
