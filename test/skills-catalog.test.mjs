@@ -24,6 +24,7 @@ import { SystemPrompt } from '@deepseek-ai/dsh-system-prompt';
 import * as Ponytail from '../lib/plugin.js';
 import { PONYTAIL_SKILL_RANK, SKILL_IDS } from '../lib/skills/provider.js';
 import { DESCRIPTIONS_POLICY } from '../lib/skills/description.js';
+import { installSessionProjectionsStub } from './support/session-projections-stub.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** 仓库里的真实技能目录（发布物的一部分，package.json 的 files 已包含）。 */
@@ -38,6 +39,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
  */
 async function bootHost() {
   const ctx = new Context();
+  installSessionProjectionsStub(ctx); // 0.3.0 的 SystemPrompt 新增硬依赖；0.2.2 忽略
   await ctx.plugin(SystemPrompt);
   await ctx.plugin(SkillRegistry);
   await settle();

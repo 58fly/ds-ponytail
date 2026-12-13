@@ -23,6 +23,7 @@ import { SystemPrompt } from '@deepseek-ai/dsh-system-prompt';
 
 import * as Ponytail from '../lib/plugin.js';
 import { runtimeOf } from '../lib/plugin.js';
+import { installSessionProjectionsStub } from './support/session-projections-stub.mjs';
 
 /** ctx.plugin 返回 thenable Fiber；给微任务与定时器一次机会。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
@@ -44,6 +45,7 @@ function invoke(definition, rawInput) {
 /** 起最小宿主：cordis + systemPrompt + skills + commands，可选 settings。 */
 async function bootHost(options = {}) {
   const ctx = new Context();
+  installSessionProjectionsStub(ctx); // 0.3.0 的 SystemPrompt 新增硬依赖；0.2.2 忽略
   await ctx.plugin(SystemPrompt);
   await ctx.plugin(SkillRegistry);
   await ctx.plugin(CommandRuntime);

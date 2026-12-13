@@ -25,8 +25,43 @@ if (typeof target !== 'string' || target.trim() === '') {
   throw new Error('用法：node scripts/set-dsh-version.mjs <版本，例如 0.2.1-rc.5>');
 }
 
-/** 只有这些前缀的包跟着 dsh 版本走；cordis / schemastery / 工具链不在此列。 */
-const DSH_PACKAGE_PREFIXES = ['@deepseek-ai/dsh-', '@deepseek-ai/schemastery'];
+/**
+ * cordis / schemastery 与 dsh 同源，但版本序列独立：
+ * - dsh 0.2.3-alpha.2 之前是 cordis ~4.1.0 / schemastery ~3.19.0；
+ * - 从 0.2.3-alpha.2 起（含整个 0.3.x）是 cordis ~4.2.0 / schemastery ~3.20.0。
+ * 矩阵切到新宿主时这两个 devDependency 必须跟着换代，否则会出现
+ * "dsh 0.3.0 + cordis 4.1" 的混装：0.3.0 的 typert-protocol 会在
+ * provideInvocationAccessor 里因 cordis 4.1 没有 root.reflect.props 而抛
+ * cannot get property "undefined" without inject，整批测试假红。
+ * peerDependencies 不动 —— 那里写的是我们对外声明的兼容范围，不是"装哪个版本"。
+ */
+function compareSemver(a, b) {
+  const parse = (v) => ({
+    nums: v.split('-')[0].split('.').map(Number),
+    pre: v.includes('-') ? v.slice(v.indexOf('-') + 1).split('.') : [],
+  });
+  const pa = parse(a);
+  const pb = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if (pa.nums[i] !== pb.nums[i]) return pa.nums[i] - pb.nums[i];
+  }
+  if (pa.pre.length === 0 && pb.pre.length === 0) return 0;
+  if (pa.pre.length === 0) return 1;
+  if (pb.pre.length === 0) return -1;
+  for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i++) {
+    const x = pa.pre[i];
+    const y = pb.pre[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    if (x === y) continue;
+    return String(x) < String(y) ? -1 : 1;
+  }
+  return 0;
+}
+
+const newGeneration = compareSemver(target, '0.2.3-alpha.2') >= 0;
+const CORDIS_VERSION = newGeneration ? '~4.2.0' : '~4.1.0';
+const SCHEMASTERY_VERSION = newGeneration ? '~3.20.0' : '~3.19.0';
 
 const manifestPath = join(root, 'package.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -34,12 +69,13 @@ const dev = manifest.devDependencies ?? {};
 
 const changed = [];
 for (const [name, current] of Object.entries(dev)) {
-  // schemastery 与 dsh 包不同步：它的版本序列止于 3.19.0，没有 0.2.x。
-  // 所以只有 dsh- 前缀的包跟着矩阵走，schemastery 与 cordis 保持不动。
-  if (!name.startsWith('@deepseek-ai/dsh-')) continue;
-  if (current === target) continue;
-  dev[name] = target;
-  changed.push(name + ': ' + current + ' -> ' + target);
+  let next = null;
+  if (name.startsWith('@deepseek-ai/dsh-')) next = target;
+  else if (name === '@deepseek-ai/cordis') next = CORDIS_VERSION;
+  else if (name === '@deepseek-ai/schemastery') next = SCHEMASTERY_VERSION;
+  if (next === null || current === next) continue;
+  dev[name] = next;
+  changed.push(name + ': ' + current + ' -> ' + next);
 }
 
 if (changed.length === 0) {

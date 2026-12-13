@@ -29,6 +29,7 @@ import {
   PONYTAIL_SKILL_RANK,
   RANK_IS_BELOW_BUNDLED,
 } from '../lib/skills/provider.js';
+import { installSessionProjectionsStub } from './support/session-projections-stub.mjs';
 
 /** ctx.plugin 返回 thenable Fiber，装载是异步的；给微任务与定时器一次机会。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
@@ -39,6 +40,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
  */
 async function bootHost() {
   const ctx = new Context();
+  installSessionProjectionsStub(ctx); // 0.3.0 的 SystemPrompt 新增硬依赖；0.2.2 忽略
   await ctx.plugin(SystemPrompt);
   await ctx.plugin(SkillRegistry);
   await settle();
@@ -75,8 +77,11 @@ test('section 的 text 是真实渲染结果，不是空串', async () => {
   const assembled = await ctx.systemPrompt.assemble(undefined);
   const section = assembled.sections.find((item) => item.name === 'ds-ponytail');
   assert.ok(section, 'ds-ponytail 段必须存在');
-  // assemble 只暴露 {name, text}，不含 order（#02 观测到的口径）。
-  assert.deepEqual(Object.keys(section).sort(), ['name', 'text']);
+  // 0.2 只暴露 {name, text}；0.3 起多一个 order（DSL 排序字段），两档都接受。
+  assert.ok(Object.keys(section).every((key) => ['name', 'text', 'order'].includes(key)),
+    '段描述符只能有 name/text/order，实得：' + Object.keys(section).join(','));
+  assert.equal(typeof section.name, 'string');
+  assert.equal(typeof section.text, 'string');
   // #07 起段正文是真实的阶梯渲染（不是 #03 的占位一行）。这里装配时没有 agent，
   // 于是按全局活档位渲染——有 agent 时才走 baseline 锁。
   assert.ok(section.text.startsWith('PONYTAIL 已启用 · 档位：full'), '段正文：' + section.text);

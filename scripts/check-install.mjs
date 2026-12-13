@@ -187,6 +187,16 @@ async function dependencySpecifier() {
  * 在 cordis 抬版本那天静默失配，所以这里用 cordis 自带的 peer 约束 —— 即
  * 不写版本，让 npm 按 cordis 的 peer 解析。
  */
+/**
+ * cordis 三个内置插件必须与 HOST_PROVIDED 的 cordis 同代：
+ * 1.1.x 的 peer 是 cordis ~4.1.0，1.2.x 的 peer 是 ~4.2.0。
+ * 写成 ^1.1.0 会在 1.2.0 发布后静默跨代，pnpm autoInstallPeers:false 不阻止它，
+ * 结果 cordis 4.1 与插件 1.2 混装、loader 装配失败、skills 服务静默不注册。
+ * 这里按宿主代际钉死，禁止 caret 漂移。
+ */
+const CORDIS_PLUGIN_VERSION =
+  compareSemver(DSH_VERSION, '0.2.3-alpha.2') >= 0 ? '1.2.0' : '1.1.0';
+
 const ASSEMBLE_EXTRA = {
   // dsh-skill / dsh-system-prompt / dsh-commands / dsh-skill-filesystem 是 **peer**，
   // 宿主从自己的打包树里给它们；探针必须显式装进来，否则 ctx.skills 根本不存在。
@@ -199,9 +209,9 @@ const ASSEMBLE_EXTRA = {
   // dsh-skill 自己的 peer：宿主打包树里本来就有，pnpm + autoInstallPeers:false 不会替我们装。
   '@deepseek-ai/dsh-scope': DSH_VERSION,
   '@deepseek-ai/dsh-llm': DSH_VERSION,
-  '@deepseek-ai/cordis-plugin-loader': '^1.1.0',
-  '@deepseek-ai/cordis-plugin-include': '^1.1.0',
-  '@deepseek-ai/cordis-plugin-group': '^1.1.0',
+  '@deepseek-ai/cordis-plugin-loader': CORDIS_PLUGIN_VERSION,
+  '@deepseek-ai/cordis-plugin-include': CORDIS_PLUGIN_VERSION,
+  '@deepseek-ai/cordis-plugin-group': CORDIS_PLUGIN_VERSION,
   // 宿主自己的客户端模块登记服务：用它才能问出“宿主有没有看见我们的客户端半边”。
   // 它只 peer cordis，装进探针 profile 与装在宿主里是同一个实现。
   '@deepseek-ai/dsh-client-modules': DSH_VERSION,
@@ -399,6 +409,23 @@ async function discoverClient(profileDirPath, pluginDir, tag, options = {}) {
     };
   } finally {
     await ctx.fiber.dispose();
+  }
+}
+
+/**
+ * 把装好的插件复制成可安全改写的真副本，供两个反向自检使用。
+ *
+ * 不能整树 cp(dereference: true)：link 形态下 installedDir 是指回开发仓库的软链，
+ * 仓库 node_modules/.pnpm 里有绝对路径自引用软链（@types/node/node -> ../node），
+ * dereference 会顺着它无限递归撞 ELOOP。而两个自检只需改 package.json 与 skills/，
+ * 宿主解析依赖走的是 profile 自己的 node_modules，插件自带的 node_modules 用不上。
+ * 所以只复制顶层非 node_modules 条目：既避开循环软链，又不会漏掉 exports 引用的产物。
+ */
+async function copyPluginProbeDir(src, dest) {
+  await mkdir(dest, { recursive: true });
+  for (const entry of await readdir(src, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    await cp(join(src, entry.name), join(dest, entry.name), { recursive: true, dereference: true });
   }
 }
 
@@ -726,24 +753,23 @@ try {
     console.log('宿主判定：产物外壳 id = ' + JSON.stringify(d.shellId));
     if (args.selftest) {
       // selftest 证明的是"断言是活的"：故意把技能目录指向空目录，装配必须报红。
+      const emptyDir = join(profileDir, 'empty-skills');
+      const { mkdirSync } = await import('node:fs');
+      mkdirSync(emptyDir, { recursive: true });
+      // link 形态下 installedDir 是指向仓库的软链，直接 rm 会删掉仓库里的 skills/。
+      // 先把 link 换成真副本再动它。副本化只复制顶层非 node_modules 条目：
+      // 整树 dereference 会顺着仓库 node_modules 里的自引用软链无限递归撞 ELOOP。
+      const safePluginDir = join(profileDir, 'plugin-copy');
+      await copyPluginProbeDir(installedDir, safePluginDir);
+      const saved = join(safePluginDir, 'skills');
+      installedDir = safePluginDir;
+      await cp(saved, join(profileDir, 'skills.bak'), { recursive: true });
+      await rm(saved, { recursive: true, force: true });
+      await cp(emptyDir, saved, { recursive: true });
+      // catch 只包住装配探针。准备副本的错误（含 ELOOP）必须真实抛出，
+      // 否则会被当成"空技能目录被成功拦截"，反向自检就假绿了。
       let caught = null;
       try {
-        const emptyDir = join(profileDir, 'empty-skills');
-        const { mkdirSync } = await import('node:fs');
-        mkdirSync(emptyDir, { recursive: true });
-        // link 形态下 installedDir 是指向仓库的软链，直接 rm 会删掉仓库里的 skills/。
-        // 先把 link 换成真副本再动它。
-        // 关键：不能直接 rm installedDir/skills。link 形态下那是仓库里的真目录
-        // （软链指回 /Volumes/data/dsh-ponytail），assemble 形态下 pnpm 的 hoisted
-        // 布局也可能把它硬链到同一份 inode —— 两种情况下 selftest 都会把仓库的
-        // skills/ 清空。所以只在"探针自己造的副本"上做手脚。
-        const safePluginDir = join(profileDir, 'plugin-copy');
-        await cp(installedDir, safePluginDir, { recursive: true, dereference: true });
-        const saved = join(safePluginDir, 'skills');
-        installedDir = safePluginDir;
-        await cp(saved, join(profileDir, 'skills.bak'), { recursive: true });
-        await rm(saved, { recursive: true, force: true });
-        await cp(emptyDir, saved, { recursive: true });
         await assembleProbe(profileDir, installedDir, beforeInstall);
       } catch (error) {
         caught = error;
@@ -763,7 +789,7 @@ try {
       // 那份，连别的 profile 一起污染。无条件副本化比"判断是不是软链"覆盖得更全。
       const nmPlugin = join(profileDir, 'node_modules', pluginName);
       const realCopy = join(profileDir, 'plugin-client-copy');
-      await cp(nmPlugin, realCopy, { recursive: true, dereference: true });
+      await copyPluginProbeDir(nmPlugin, realCopy);
       await rm(nmPlugin, { recursive: true, force: true });
       await cp(realCopy, nmPlugin, { recursive: true, dereference: true });
       const manifestPath = join(nmPlugin, 'package.json');

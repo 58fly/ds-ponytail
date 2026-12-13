@@ -4,7 +4,34 @@
 
 ## [Unreleased]
 
-本次未发版。以下改动已完成本机实测，等待发版。
+本次未发版。
+
+## [0.5.5] - 2026-12-14
+
+补丁版。0.5.4 已经把对外兼容范围抬到 DSH 0.3.0 全系列，这一版把开发依赖与回归测试
+也彻底切到 0.3.0，并修掉装配反向自检里一个会让假绿蒙混过关的缺陷。产品行为
+（四档体量、六技能正文、统计口径、零依赖）没有变化。
+
+### 变更
+
+- **开发依赖换代到 DSH 0.3.0**：`devDependencies` 从 0.2.2-rc.5 抬到 0.3.0-rc.1，
+  `cordis` 从 `~4.1.0` 抬到 `~4.2.0`、`schemastery` 从 `~3.19.0` 抬到 `~3.20.0`。
+  `scripts/set-dsh-version.mjs` 现在按目标 DSH 版本自动切换 cordis/schemastery 的代际，
+  避免矩阵里出现「dsh 0.3.0 + cordis 4.1」的混装假红。
+
+### 修复
+
+- **四个测试宿主缺 `sessionProjections` 服务桩**：0.3.0 的 `dsh-system-prompt` 新增静态注入
+  `sessionProjections`，测试宿主没提供时 `systemPrompt` 静默不注册，27 条用例因此失败。
+  新增统一服务桩 `test/support/session-projections-stub.mjs`，四个 `bootHost` 共用；
+  0.2.x 上多提供一个服务无副作用，同一套测试代码两代通用。`composition` 的 section 断言
+  同步接受 0.3.0 新增的 `order` 字段。修后 330 条测试全绿。
+- **装配反向自检的 ELOOP 假绿**：`--mode assemble --selftest` 在 link 形态下把插件软链
+  整树 `cp(dereference: true)` 成副本时，撞上仓库 node_modules 里的绝对自引用软链
+  （`@types/node/node -> …`）无限递归报 ELOOP；而第一道自检的 `catch` 把任何错误都当成
+  「空技能目录被成功拦截」，于是断言没跑却打印了绿字。改为只复制顶层非 node_modules
+  条目（宿主依赖走 profile 自己的 node_modules，插件自带的用不上），并把 `catch` 收窄到
+  只包装配探针。三破一复现在真实生效。
 
 ## [0.5.4] - 2026-12-13
 
