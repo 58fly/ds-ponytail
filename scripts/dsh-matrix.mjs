@@ -2,7 +2,7 @@
 /**
  * 断言 CI 的 compat 矩阵穷举了 engines.dsh 区间内的**全部**已发布版本。
  *
- * 为什么要有它：engines.dsh 是对用户的兼容承诺（`>=0.2.0-rc.1 <0.2.3-0`），
+ * 为什么要有它：engines.dsh 是对用户的兼容承诺（`>=0.2.0-rc.1 <0.3.1-0`），
  * 承诺的每一格都该有人真跑过。但矩阵是手写的常量，engines.dsh 是另一处常量——
  * 两者一旦漂移，就会出现"声明支持 0.2.3，CI 只跑到 0.2.2"这种没人能发现的洞。
  * 这个脚本把"区间"和"矩阵"放在一起验：从 npm registry 取真实版本表，用 semver
@@ -48,6 +48,9 @@ const KNOWN_PUBLISHED = [
   '0.2.3-alpha.1',
   '0.2.3-alpha.2',
   '0.2.3-alpha.3',
+  '0.2.3-alpha.4',
+  '0.3.0-alpha.1',
+  '0.3.0-rc.1',
 ];
 
 /**
@@ -56,7 +59,7 @@ const KNOWN_PUBLISHED = [
  * verify / 本脚本都要能在零依赖下跑。
  *
  * @param version - 待判定的版本串，例如 `0.2.1-rc.5`。
- * @param range - 形如 `>=0.2.0-rc.1 <0.2.3-0` 的区间。
+ * @param range - 形如 `>=0.2.0-rc.1 <0.3.1-0` 的区间。
  * @returns 是否落在区间内。
  */
 export function satisfiesRange(version, range) {

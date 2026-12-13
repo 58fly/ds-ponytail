@@ -303,9 +303,10 @@ const CARD_STYLE: CSSProperties = {
   gap: 12,
   padding: 12,
   minWidth: 0,
-  // `bg-layer-2` 在浅色主题里与页面同色（都是纯白），卡片只剩一圈边框等于隐形。
-  // `card-fill` 才是宿主给「浮在页面上的一张纸」准备的底色，浅深两套都比页面低一档。
-  background: 'var(--dsw-alias-card-fill)',
+  // 宿主浮层的标准写法：bg-layer-1 作底、elevation-panel 给阴影。
+  // 原用的 card-fill 在 0.2.2/0.3.0 两版 primitives 里都不存在，背景其实一直是透明的。
+  background: 'var(--dsw-alias-bg-layer-1)',
+  boxShadow: 'var(--dsw-elevation-panel)',
   border: '0.5px solid var(--dsw-alias-border-l2)',
   borderRadius: 'var(--dsw-radius-md)',
 };
@@ -402,7 +403,7 @@ function HelpBubble(props: { readonly label: string; readonly children: ReactNod
 const HELP_LINE: CSSProperties = { fontSize: 11, lineHeight: '17px', color: 'var(--dsw-alias-label-secondary)' };
 
 /** 状态行里的一项：等宽、可换行但不撑破卡片。 */
-const STATUS_FACT: CSSProperties = { fontFamily: 'var(--dsw-font-mono)', minWidth: 0, overflowWrap: 'anywhere' };
+const STATUS_FACT: CSSProperties = { fontFamily: 'var(--dsw-font-markdown-code-font-family)', minWidth: 0, overflowWrap: 'anywhere' };
 
 /**
  * 档位卡（票 02）：分段单选 + 标题旁 `?` 完整对照 + 单行状态行 + 卡头右侧清除按钮。
@@ -562,7 +563,7 @@ const LEVEL_NAME: CSSProperties = {
 /** 命中层的值：600 14px 等宽。主数字（30px）才是这一页唯一的焦点，
  * 诊断卡里的值是「答案文本」，比正文重一档就够，不能和主数字抢。 */
 const HIT_VALUE: CSSProperties = {
-  fontFamily: 'var(--dsw-font-mono)',
+  fontFamily: 'var(--dsw-font-markdown-code-font-family)',
   fontWeight: 600,
   fontSize: 14,
   lineHeight: '20px',
@@ -575,7 +576,7 @@ const HIT_VALUE_COMPACT: CSSProperties = { ...HIT_VALUE, fontSize: 13, lineHeigh
 
 /** 没赢的层的值：与小一号说明字同高，读者扫一眼就知道不是答案。 */
 const DIM_VALUE: CSSProperties = {
-  fontFamily: 'var(--dsw-font-mono)',
+  fontFamily: 'var(--dsw-font-markdown-code-font-family)',
   fontSize: 12,
   lineHeight: '16px',
   color: 'var(--dsw-alias-label-tertiary)',
@@ -709,7 +710,7 @@ function DiagnosisCard(props: {
         {attribution.levels.map((level) => (
           <span key={level.level} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <strong style={{ fontSize: 11, lineHeight: '17px' }}>{level.label}去哪看</strong>
-            <span style={{ ...HELP_LINE, fontFamily: 'var(--dsw-font-mono)', overflowWrap: 'anywhere' }}>
+            <span style={{ ...HELP_LINE, fontFamily: 'var(--dsw-font-markdown-code-font-family)', overflowWrap: 'anywhere' }}>
               {DIAGNOSIS_LOCATION[level.level]}
             </span>
           </span>
@@ -905,7 +906,7 @@ const MENU_TRIGGER: CSSProperties = {
 
 /** 主数字：这一页最大的字，受管轮次就是这张卡的主语。 */
 const PRIMARY_NUMBER: CSSProperties = {
-  fontFamily: 'var(--dsw-font-mono)',
+  fontFamily: 'var(--dsw-font-markdown-code-font-family)',
   fontWeight: 600,
   fontSize: 30,
   lineHeight: '34px',
@@ -918,7 +919,7 @@ const PRIMARY_NUMBER_COMPACT: CSSProperties = { ...PRIMARY_NUMBER, fontSize: 26,
 
 /** 图形下的 mono 小字：图例、杂项、行名共用同一套。 */
 const MONO_LINE: CSSProperties = {
-  fontFamily: 'var(--dsw-font-mono)',
+  fontFamily: 'var(--dsw-font-markdown-code-font-family)',
   fontSize: 11,
   lineHeight: '17px',
   color: 'var(--dsw-alias-label-tertiary)',

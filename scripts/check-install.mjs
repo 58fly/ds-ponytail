@@ -71,14 +71,64 @@ function parseArgs(argv) {
 }
 
 /**
- * 宿主 profile 里真实存在的两个 @deepseek-ai 包。
- * 这个列表写死是有意的：它描述的是"宿主给了什么"，不是"我们希望有什么"。
- * 将来要是宿主 profile 多了包，这里必须手动加 —— 加之前先问一句"用户机器上真有吗"。
+ * 目标宿主版本。矩阵 CI 每格通过 PT_DSH_VERSION 指定，默认取基线版本。
  */
-const HOST_PROVIDED = {
-  '@deepseek-ai/cordis': '~4.1.0',
-  '@deepseek-ai/schemastery': '~3.19.0',
-};
+const DSH_VERSION = process.env.PT_DSH_VERSION ?? '0.2.2-rc.1';
+
+/** 极简 semver 比较，够用来判断目标版本是否在 cordis 4.2 这一侧。 */
+function compareSemver(a, b) {
+  const parse = (v) => {
+    const [core, pre] = v.split('-');
+    return { nums: core.split('.').map(Number), pre: pre ? pre.split('.') : [] };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if (pa.nums[i] !== pb.nums[i]) return pa.nums[i] - pb.nums[i];
+  }
+  if (pa.pre.length === 0 && pb.pre.length === 0) return 0;
+  if (pa.pre.length === 0) return 1;
+  if (pb.pre.length === 0) return -1;
+  for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i++) {
+    const x = pa.pre[i];
+    const y = pb.pre[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    if (x === y) continue;
+    const nx = Number(x);
+    const ny = Number(y);
+    if (!Number.isNaN(nx) && !Number.isNaN(ny)) return nx - ny;
+    return String(x) < String(y) ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
+ * 宿主 profile 里真实存在的两个 @deepseek-ai 包，版本随目标宿主走。
+ * 写死"宿主给了什么"是有意的：它描述现实，不是我们的期望。
+ * cordis 从 0.2.3-alpha.2 起由 4.1 抬到 4.2、schemastery 由 3.19 抬到 3.20。
+ * 若在 0.3.0 格子上仍装 cordis 4.1，dsh-skill 装载时 skills 服务会静默不注册 ——
+ * 装配探针必须在每个矩阵格用该宿主真实的依赖版本。
+ */
+const HOST_PROVIDED =
+  compareSemver(DSH_VERSION, '0.2.3-alpha.2') >= 0
+    ? { '@deepseek-ai/cordis': '~4.2.0', '@deepseek-ai/schemastery': '~3.20.0' }
+    : { '@deepseek-ai/cordis': '~4.1.0', '@deepseek-ai/schemastery': '~3.19.0' };
+
+/**
+ * 0.2.3-alpha.1 起宿主包新增三个 peer：dsh-skill 要 dsh-error，
+ * dsh-system-prompt 要 dsh-session 与 dsh-session-projection。autoInstallPeers:false
+ * 不会替我们装，缺一个就整棵 cordis 树装载失败，skills 服务静默不注册。
+ * 按 DSH 版本补齐（这三个包在各目标版本都有对应版本）。
+ */
+const NEW_PEERS =
+  compareSemver(DSH_VERSION, '0.2.3-alpha.1') >= 0
+    ? {
+        '@deepseek-ai/dsh-error': DSH_VERSION,
+        '@deepseek-ai/dsh-session': DSH_VERSION,
+        '@deepseek-ai/dsh-session-projection': DSH_VERSION,
+      }
+    : {};
 
 /**
  * 宿主 profile 里"顺带就在"的包：它们不是我们声明的依赖，是 cordis 自己被装进来时
@@ -137,7 +187,6 @@ async function dependencySpecifier() {
  * 在 cordis 抬版本那天静默失配，所以这里用 cordis 自带的 peer 约束 —— 即
  * 不写版本，让 npm 按 cordis 的 peer 解析。
  */
-const DSH_VERSION = process.env.PT_DSH_VERSION ?? '0.2.2-rc.1';
 const ASSEMBLE_EXTRA = {
   // dsh-skill / dsh-system-prompt / dsh-commands / dsh-skill-filesystem 是 **peer**，
   // 宿主从自己的打包树里给它们；探针必须显式装进来，否则 ctx.skills 根本不存在。
@@ -156,6 +205,8 @@ const ASSEMBLE_EXTRA = {
   // 宿主自己的客户端模块登记服务：用它才能问出“宿主有没有看见我们的客户端半边”。
   // 它只 peer cordis，装进探针 profile 与装在宿主里是同一个实现。
   '@deepseek-ai/dsh-client-modules': DSH_VERSION,
+  // 0.2.3-alpha.1 起宿主包新增的 peer，缺一个整棵树装载失败。
+  ...NEW_PEERS,
 };
 
 /**
@@ -408,6 +459,15 @@ async function assembleProbe(profileDirPath, pluginDir, beforeInstall) {
     const ctx = new cordis.Context();
     ctx.baseUrl = pathToFileURL(bootHome + '/').href;
     ctx.provide('dshHomePath', { home: bootHome });
+    // 0.2.3-alpha.1 起 dsh-system-prompt 静态注入 sessionProjections（session 投影 seam），
+    // 缺它 SystemPrompt 服务不会注册，assemble 直接 undefined。真实宿主由
+    // dsh-session-projection 提供该服务；装配探针只跑无 session 的 assemble({}) 路径，
+    // 用一个最小桩补齐宿主环境依赖即可，不必把整条 session 服务链拉进来。
+    if (compareSemver(DSH_VERSION, '0.2.3-alpha.1') >= 0) {
+      ctx.provide('sessionProjections', {
+        register: async () => ({ stateOf: () => undefined, readerFor: () => undefined, dispose: async () => {} }),
+      });
+    }
     await ctx.plugin(Loader);
     ctx.loader.builtins.include = Include;
     ctx.loader.builtins.group = Group;

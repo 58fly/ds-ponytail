@@ -123,7 +123,7 @@ Wrong value that seems to do nothing: the settings panel shows, level by level, 
 | Item | Requirement |
 | --- | --- |
 | Node | `>=20` |
-| DSH | `>=0.2.0-rc.1 <0.2.3-0`. `engines.dsh` is the only version gate: the host sees it and skips the peer check entirely, so a wrong host version means the plugin does not install rather than running degraded. The upper bound stops before 0.2.3: from 0.2.3-alpha.1 the host changed the `systemPrompt` injection contract, and the plugin would install but register nothing |
+| DSH | `>=0.2.0-rc.1 <0.3.1-0`. `engines.dsh` is the only version gate: the host skips peer checks when it sees it, so a wrong host version fails to install instead of silently downgrading. The whole 0.3.0 line is covered by the CI matrix with real installs and tests; 0.3.1+ is unverified and blocked by the upper bound |
 | Peers | `@deepseek-ai/cordis ~4.1.0`, `@deepseek-ai/schemastery ~3.19.0`, provided by the host; this package neither installs nor bundles them |
 | Deps | **zero**. Not fastidiousness: `dsh plugin add <local dir>` produces a `link:`, pnpm never installs the plugin's `dependencies`, and any runtime `import` fails with `ERR_MODULE_NOT_FOUND`. That is why the six skills come from the package's own `skills/` through the host registry, and this package imports nothing |
 | Inject | Two `@deepseek-ai/dsh-client-ui-*` modules; without them the only loss is the settings panel — commands and config keep working |
