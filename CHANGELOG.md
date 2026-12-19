@@ -6,6 +6,30 @@
 
 本次未发版。
 
+## [0.5.6] - 2026-12-19
+
+补丁版。把 CI 拉回全绿：补上宿主新发的三个 0.3.0 候选版本，并修掉最后一格
+长期红的换代边界。产品行为与 0.5.5 完全一致。
+
+### 修复
+
+- **cordis 换代边界错一格**：`scripts/set-dsh-version.mjs` 原先把 cordis 从 4.1 升到 4.2
+  的边界写在 `0.2.3-alpha.2`，但 `dsh-typert-protocol@0.2.3-alpha.1` 的源码已经依赖
+  cordis 4.2 才有的 `Context.root` 符号（其 peer 错标成 ~4.1.0）。结果是矩阵里
+  `0.2.3-alpha.1` 那一格的 7 条命令测试报 `cannot get property "undefined" without inject`
+  长期红着。边界前移到 `0.2.3-alpha.1`，实测该格 330 条测试全绿。
+- **兼容矩阵漏掉 0.3.0-rc.2 / rc.3 / rc.4**：宿主连发三个候选版本，都落在
+  `engines.dsh` 的承诺区间内，但 `ci.yml` 矩阵还停在 rc.1，导致每日定时任务的
+  `check:matrix` 报「矩阵漏了区间内的版本」而红。补三格，离线版本表同步更新，
+  本机逐格真装真测（切版本 → install → typecheck → build → verify → test）全绿，
+  并实测 rc.4 的真装配（装进去 → 六技能 → 切档 → 零垃圾）。
+
+### 新增
+
+- **换代边界回归测试**：`test/set-dsh-version.test.mjs` 用隔离沙箱跑真实切换脚本，
+  断言 alpha.1 起 cordis 升 4.2、之前保持 4.1，且切换只动 devDependencies 不改
+  peer 契约，防止边界再被改错。测试总数 330 → 333。
+
 ## [0.5.5] - 2026-12-14
 
 补丁版。0.5.4 已经把对外兼容范围抬到 DSH 0.3.0 全系列，这一版把开发依赖与回归测试

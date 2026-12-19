@@ -27,12 +27,13 @@ if (typeof target !== 'string' || target.trim() === '') {
 
 /**
  * cordis / schemastery 与 dsh 同源，但版本序列独立：
- * - dsh 0.2.3-alpha.2 之前是 cordis ~4.1.0 / schemastery ~3.19.0；
- * - 从 0.2.3-alpha.2 起（含整个 0.3.x）是 cordis ~4.2.0 / schemastery ~3.20.0。
+ * - dsh 0.2.3-alpha.1 之前是 cordis ~4.1.0 / schemastery ~3.19.0；
+ * - 从 0.2.3-alpha.1 起（含整个 0.3.x）是 cordis ~4.2.0 / schemastery ~3.20.0。
  * 矩阵切到新宿主时这两个 devDependency 必须跟着换代，否则会出现
- * "dsh 0.3.0 + cordis 4.1" 的混装：0.3.0 的 typert-protocol 会在
- * provideInvocationAccessor 里因 cordis 4.1 没有 root.reflect.props 而抛
- * cannot get property "undefined" without inject，整批测试假红。
+ * "dsh 0.2.3-alpha.1 + cordis 4.1" 的混装：dsh-typert-protocol@0.2.3-alpha.1
+ * 源码依赖 cordis 4.2 才有的 Context.root 符号，在 4.1 下构造 CommandRuntime
+ * 就抛 cannot get property "undefined" without inject，整批命令测试假红。
+ * 它的 peerDependencies 虽然写 ~4.1.0，但那是上游标错，以源码为准。
  * peerDependencies 不动 —— 那里写的是我们对外声明的兼容范围，不是"装哪个版本"。
  */
 function compareSemver(a, b) {
@@ -59,7 +60,7 @@ function compareSemver(a, b) {
   return 0;
 }
 
-const newGeneration = compareSemver(target, '0.2.3-alpha.2') >= 0;
+const newGeneration = compareSemver(target, '0.2.3-alpha.1') >= 0;
 const CORDIS_VERSION = newGeneration ? '~4.2.0' : '~4.1.0';
 const SCHEMASTERY_VERSION = newGeneration ? '~3.20.0' : '~3.19.0';
 
