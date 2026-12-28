@@ -73,7 +73,7 @@ function parseArgs(argv) {
 /**
  * 目标宿主版本。矩阵 CI 每格通过 PT_DSH_VERSION 指定，默认取基线版本。
  */
-const DSH_VERSION = process.env.PT_DSH_VERSION ?? '0.2.2-rc.1';
+const DSH_VERSION = process.env.PT_DSH_VERSION ?? '0.4.0-rc.1';
 
 /** 极简 semver 比较，够用来判断目标版本是否在 cordis 4.2 这一侧。 */
 function compareSemver(a, b) {
@@ -106,14 +106,32 @@ function compareSemver(a, b) {
 /**
  * 宿主 profile 里真实存在的两个 @deepseek-ai 包，版本随目标宿主走。
  * 写死"宿主给了什么"是有意的：它描述现实，不是我们的期望。
- * cordis 从 0.2.3-alpha.2 起由 4.1 抬到 4.2、schemastery 由 3.19 抬到 3.20。
- * 若在 0.3.0 格子上仍装 cordis 4.1，dsh-skill 装载时 skills 服务会静默不注册 ——
+ * 代际按宿主自身声明的依赖版本切换（注意与 set-dsh-version.mjs 的编译边界不同：
+ * 那里 0.2.3-alpha.1 起就必须用 cordis 4.2 才能通过命令测试，这里按宿主真实依赖装）：
+ * - 0.2.3-alpha.2 之前：cordis ~4.1.0 / schemastery ~3.19.0；
+ * - 0.2.3-alpha.2..0.4.0-alpha.1 之前：cordis ~4.2.0 / schemastery ~3.20.0；
+ * - 0.4.0-alpha.1：cordis ~4.2.2-alpha.3 / schemastery ~3.20.2-alpha.3；
+ * - 0.4.0-alpha.2..0.4.0-rc.1 之前：cordis ~4.2.2-alpha.4 / schemastery ~3.20.2-alpha.4；
+ * - 0.4.0-rc.1 起：cordis ~4.3.0 / schemastery ~3.21.0。
  * 装配探针必须在每个矩阵格用该宿主真实的依赖版本。
  */
-const HOST_PROVIDED =
-  compareSemver(DSH_VERSION, '0.2.3-alpha.2') >= 0
-    ? { '@deepseek-ai/cordis': '~4.2.0', '@deepseek-ai/schemastery': '~3.20.0' }
-    : { '@deepseek-ai/cordis': '~4.1.0', '@deepseek-ai/schemastery': '~3.19.0' };
+function hostProvided(version) {
+  if (compareSemver(version, '0.4.0-rc.1') >= 0) {
+    return { '@deepseek-ai/cordis': '~4.3.0', '@deepseek-ai/schemastery': '~3.21.0' };
+  }
+  if (compareSemver(version, '0.4.0-alpha.2') >= 0) {
+    return { '@deepseek-ai/cordis': '~4.2.2-alpha.4', '@deepseek-ai/schemastery': '~3.20.2-alpha.4' };
+  }
+  if (compareSemver(version, '0.4.0-alpha.1') >= 0) {
+    return { '@deepseek-ai/cordis': '~4.2.2-alpha.3', '@deepseek-ai/schemastery': '~3.20.2-alpha.3' };
+  }
+  if (compareSemver(version, '0.2.3-alpha.2') >= 0) {
+    return { '@deepseek-ai/cordis': '~4.2.0', '@deepseek-ai/schemastery': '~3.20.0' };
+  }
+  return { '@deepseek-ai/cordis': '~4.1.0', '@deepseek-ai/schemastery': '~3.19.0' };
+}
+
+const HOST_PROVIDED = hostProvided(DSH_VERSION);
 
 /**
  * 0.2.3-alpha.1 起宿主包新增三个 peer：dsh-skill 要 dsh-error，
@@ -189,13 +207,18 @@ async function dependencySpecifier() {
  */
 /**
  * cordis 三个内置插件必须与 HOST_PROVIDED 的 cordis 同代：
- * 1.1.x 的 peer 是 cordis ~4.1.0，1.2.x 的 peer 是 ~4.2.0。
- * 写成 ^1.1.0 会在 1.2.0 发布后静默跨代，pnpm autoInstallPeers:false 不阻止它，
- * 结果 cordis 4.1 与插件 1.2 混装、loader 装配失败、skills 服务静默不注册。
+ * 1.1.x -> cordis 4.1，1.2.0 -> 4.2，1.2.2-alpha.x -> 4.2.2-alpha.x，1.3.0 -> 4.3。
  * 这里按宿主代际钉死，禁止 caret 漂移。
  */
-const CORDIS_PLUGIN_VERSION =
-  compareSemver(DSH_VERSION, '0.2.3-alpha.2') >= 0 ? '1.2.0' : '1.1.0';
+function cordisPluginVersion(version) {
+  if (compareSemver(version, '0.4.0-rc.1') >= 0) return '1.3.0';
+  if (compareSemver(version, '0.4.0-alpha.2') >= 0) return '1.2.2-alpha.4';
+  if (compareSemver(version, '0.4.0-alpha.1') >= 0) return '1.2.2-alpha.3';
+  if (compareSemver(version, '0.2.3-alpha.2') >= 0) return '1.2.0';
+  return '1.1.0';
+}
+
+const CORDIS_PLUGIN_VERSION = cordisPluginVersion(DSH_VERSION);
 
 const ASSEMBLE_EXTRA = {
   // dsh-skill / dsh-system-prompt / dsh-commands / dsh-skill-filesystem 是 **peer**，

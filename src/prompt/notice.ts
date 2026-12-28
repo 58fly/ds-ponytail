@@ -48,7 +48,7 @@ export interface PonytailModeUpdateSource {
   readonly previousMode: RuntimeMode | null;
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'ponytail-mode-update': PonytailModeUpdateSource;
   }

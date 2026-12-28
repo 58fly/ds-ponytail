@@ -123,8 +123,8 @@ Wrong value that seems to do nothing: the settings panel shows, level by level, 
 | Item | Requirement |
 | --- | --- |
 | Node | `>=20` |
-| DSH | `>=0.2.0-rc.1 <0.3.1-0`. `engines.dsh` is the only version gate: the host skips peer checks when it sees it, so a wrong host version fails to install instead of silently downgrading. The whole 0.3.0 line is covered by the CI matrix with real installs and tests; 0.3.1+ is unverified and blocked by the upper bound |
-| Peers | `@deepseek-ai/cordis ~4.1.0`, `@deepseek-ai/schemastery ~3.19.0`, provided by the host; this package neither installs nor bundles them |
+| DSH | `>=0.2.0-rc.1 <0.4.1-0`. `engines.dsh` is the only version gate: the host skips peer checks when it sees it, so a wrong host version fails to install instead of silently downgrading. The whole 0.4.0 line is covered by the CI matrix with real installs and tests; 0.4.1+ is unverified and blocked by the upper bound |
+| Peers | `@deepseek-ai/cordis >=4.1.0 <5.0.0 \|\| ^4.2.0-alpha.1 \|\| ^4.2.2-alpha.1`, `@deepseek-ai/schemastery >=3.19.0 <4.0.0 \|\| ^3.20.0-alpha.1 \|\| ^3.20.2-alpha.1`, provided by the host; this package neither installs nor bundles them (union terms cover alpha prereleases such as 4.2.0-alpha / 4.2.2-alpha) |
 | Deps | **zero**. Not fastidiousness: `dsh plugin add <local dir>` produces a `link:`, pnpm never installs the plugin's `dependencies`, and any runtime `import` fails with `ERR_MODULE_NOT_FOUND`. That is why the six skills come from the package's own `skills/` through the host registry, and this package imports nothing |
 | Inject | Two `@deepseek-ai/dsh-client-ui-*` modules; without them the only loss is the settings panel — commands and config keep working |
 

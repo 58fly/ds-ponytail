@@ -251,7 +251,7 @@ export class ConfigRuntime {
   /**
    * 订阅变化。返回退订函数。
    *
-   * 只在**档位或诊断真的变了**时通知——宿主每次 `settings/updated` 都会广播，
+   * 只在**档位或诊断真的变了**时通知——宿主每次 `settings/document-updated` 都会广播，
    * 其中绝大多数与档位无关（别的插件改配置也广播到整棵树）。
    * @param listener - 回调。
    * @returns 退订函数。

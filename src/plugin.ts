@@ -218,9 +218,11 @@ function attachSessionCwd(ctx: Context): { get(sessionId: SessionId): string | n
  *
  * 三件事必须一起做，否则会出现「读得到但写不进去」的半接线状态：
  * 1. 把服务句柄交给运行时（此后 `setMode` 才可用）；
- * 2. 监听宿主的两条变更事件，重新 describe——宿主改配置不会回调我们，只能听广播；
+ * 2. 监听 `settings/document-updated`，重新 describe——宿主改配置不会回调我们，只能听广播；
  * 3. 监听 `loader/volatile-update`：volatile 字段是宿主原地更新的，这条事件是唯一
- *    的变更信号，且它的参数只是受影响的键路径，不含值。
+ *    的变更信号，且它的参数只是受影响的键路径，不含值。注意它只派发给插件自己的
+ *    fiber（loader 用 filter 限定 `owner.fiber === fiber`），所以必须挂在插件自身的
+ *    ctx 上，不能挂在这条 `ctx.inject` 子 fiber 的 scope 上——子 fiber 的监听会被挡掉。
  *
  * **不用 try/catch 探测服务是否存在**：`ctx.inject` 起的是子插件 fiber，依赖缺席时
  * 它不启动，回调根本不会执行。这正是票面要求的降级方式，比三重断言干净。
@@ -232,15 +234,15 @@ function attachSessionCwd(ctx: Context): { get(sessionId: SessionId): string | n
  * @returns 无。
  */
 function attachSettingsChannel(ctx: Context, runtime: ConfigRuntime, stats: StatsHandle): void {
+  // volatile 变更只派发给插件自身 fiber，必须挂在主 ctx 上，而不是 settings 子 fiber 的 scope。
+  ctx.on('loader/volatile-update', () => { void runtime.refresh(); });
   const fiber = ctx.inject(['settings'], (scope) => {
     runtime.attachSettings(scope.settings, scope.fiber);
     scope.effect(
       () => {
-        const offUpdated = scope.on('settings/updated', () => { void runtime.refresh(); });
-        const offVolatile = scope.on('loader/volatile-update', () => { void runtime.refresh(); });
+        const offUpdated = scope.on('settings/document-updated', () => { void runtime.refresh(); });
         return () => {
           offUpdated();
-          offVolatile();
         };
       },
       'ds-ponytail: 配置变更监听',

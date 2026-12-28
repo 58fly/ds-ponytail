@@ -58,14 +58,34 @@ async function runSwitch(root, target) {
   return JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 }
 
-test('0.2.3-alpha.1 起 cordis 升 ~4.2.0、schemastery 升 ~3.20.0', async () => {
+test('0.2.3-alpha.1 至 0.3.0 线 cordis 升 ~4.2.0、schemastery 升 ~3.20.0', async () => {
   const { root, reset, cleanup } = await makeSandbox();
   try {
-    for (const target of ['0.2.3-alpha.1', '0.2.3-alpha.2', '0.3.0-rc.1', '0.3.0']) {
+    for (const target of ['0.2.3-alpha.1', '0.2.3-alpha.2', '0.3.0-rc.1', '0.3.0', '0.3.0-rc.5']) {
       await reset();
       const pkg = await runSwitch(root, target);
       assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], '~4.2.0', `${target} 应切到 cordis 4.2`);
       assert.equal(pkg.devDependencies['@deepseek-ai/schemastery'], '~3.20.0', `${target} 应切到 schemastery 3.20`);
+    }
+  } finally {
+    await cleanup();
+  }
+});
+
+test('0.4.0 线按预发布代际切换 cordis/schemastery', async () => {
+  const { root, reset, cleanup } = await makeSandbox();
+  try {
+    const expected = [
+      ['0.4.0-alpha.1', '~4.2.2-alpha.3', '~3.20.2-alpha.3'],
+      ['0.4.0-alpha.2', '~4.2.2-alpha.4', '~3.20.2-alpha.4'],
+      ['0.4.0-alpha.3', '~4.2.2-alpha.4', '~3.20.2-alpha.4'],
+      ['0.4.0-rc.1', '~4.3.0', '~3.21.0'],
+    ];
+    for (const [target, cordis, schemastery] of expected) {
+      await reset();
+      const pkg = await runSwitch(root, target);
+      assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], cordis, `${target} cordis 代际`);
+      assert.equal(pkg.devDependencies['@deepseek-ai/schemastery'], schemastery, `${target} schemastery 代际`);
     }
   } finally {
     await cleanup();

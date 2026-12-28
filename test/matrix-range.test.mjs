@@ -19,12 +19,12 @@ import { classifyMatrixDiff, satisfiesRange } from '../scripts/dsh-matrix.mjs';
 /**
  * 当前仓库承诺的区间。
  *
- * 上界抬到 `<0.3.1-0`，覆盖整条 0.3.0 线（含 0.3.0-alpha.1 / rc.1 与未来的正式版）。
- * 0.2.3 起宿主把 cordis 提到 4.2 线，但 0.3.0 的官方 bundle 已自带
- * `dsh-session-projection`，`systemPrompt` 注入契约对插件不变；矩阵逐格真装真测通过，
- * 所以这段区间可以承诺。0.3.1 起没跑过矩阵，上界显式挡住。
+ * 上界抬到 `<0.4.1-0`，覆盖整条 0.4.0 线（含 0.4.0-alpha.1/2/3 与 0.4.0-rc.1）。
+ * 0.4.0-alpha.3 起宿主把 MessageSourceMap 等类型合并点移到 @deepseek-ai/dsh-llm/types，
+ * 0.4.0-rc.1 起 cordis/schemastery 抬到 4.3/3.21；矩阵逐格真装真测通过后，这段区间
+ * 可以承诺。0.4.1 起没跑过矩阵，上界显式挡住。
  */
-const RANGE = '>=0.2.0-rc.1 <0.3.1-0';
+const RANGE = '>=0.2.0-rc.1 <0.4.1-0';
 
 test('satisfiesRange：0.2.2 线全部版本在内（含未发布的未来 patch）', () => {
   for (const version of [
@@ -40,19 +40,19 @@ test('satisfiesRange：0.2.2 线全部版本在内（含未发布的未来 patch
   }
 });
 
-test('satisfiesRange：0.3.1 起在上界之外', () => {
+test('satisfiesRange：0.4.1 起在上界之外', () => {
   for (const version of [
-    '0.3.1-0',
-    '0.3.1-alpha.1',
-    '0.3.1',
-    '0.4.0',
+    '0.4.1-0',
+    '0.4.1-alpha.1',
+    '0.4.1',
+    '0.5.0',
     '1.0.0',
   ]) {
     assert.equal(satisfiesRange(version, RANGE), false, version + ' 应被上界挡住');
   }
 });
 
-test('satisfiesRange：0.2.3-alpha 与 0.3.0 全系列在内', () => {
+test('satisfiesRange：0.2.3-alpha 与 0.3.0/0.4.0 全系列在内', () => {
   for (const version of [
     '0.2.3-alpha.1',
     '0.2.3-alpha.4',
@@ -60,6 +60,12 @@ test('satisfiesRange：0.2.3-alpha 与 0.3.0 全系列在内', () => {
     '0.3.0-alpha.1',
     '0.3.0-rc.1',
     '0.3.0',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+    '0.4.0-alpha.2',
+    '0.4.0-alpha.3',
+    '0.4.0-rc.1',
+    '0.4.0',
   ]) {
     assert.equal(satisfiesRange(version, RANGE), true, version + ' 应在上界内');
   }
@@ -73,16 +79,16 @@ test('satisfiesRange：下界以下的预发布版本在外', () => {
 
 test('classifyMatrixDiff：漏格进 missing，多格进 extra，且 extra 带成因判定', () => {
   const expected = ['0.2.0-rc.1', '0.2.1-rc.1', '0.2.2-rc.1'];
-  const matrix = ['0.2.0-rc.1', '0.2.2-rc.1', '0.4.0'];
+  const matrix = ['0.2.0-rc.1', '0.2.2-rc.1', '0.5.0'];
 
   const diff = classifyMatrixDiff({ expected, matrix, range: RANGE });
 
   assert.deepEqual(diff.missing, ['0.2.1-rc.1']);
   assert.deepEqual(
     diff.extra.map((entry) => entry.version),
-    ['0.4.0'],
+    ['0.5.0'],
   );
-  // 0.4.0 落在区间外 → 成因是「超出了 engines.dsh 区间」
+  // 0.5.0 落在区间外 → 成因是「超出了 engines.dsh 区间」
   assert.equal(diff.extra[0].reason, 'out-of-range');
 });
 
@@ -133,6 +139,7 @@ test('上界守卫：当前值通过，跨大版本与放水下界都被拦', ()
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.2.3-0'), true);
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.3.1-0'), true, '抬到 0.3.1 之前仍是同 major，正常');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.4.0-0'), true, '同 major 内抬上界是正常操作，不该红');
+  assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <0.4.1-0'), true, '抬到 0.4.1 之前仍是同 major，正常');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <1.0.0-0'), false, '跨大版本的上界等于没写');
   assert.equal(upperBoundAccepted('>=0.2.0-rc.1 <2.0.0-0'), false);
   assert.equal(upperBoundAccepted('>=0.1.0 <0.2.3-0'), false, '放宽下界等于放弃唯一的版本闸门');

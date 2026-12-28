@@ -6,6 +6,46 @@
 
 本次未发版。
 
+## [0.5.7] - 2026-12-29
+
+补丁版。兼容宿主 DSH 0.4.0 全系列（含 `0.4.0-alpha.1/2/3` 与 `0.4.0-rc.1`），并修掉两处
+配置变更监听失效的遗留缺陷。四档体量、六技能正文、统计口径与零运行时依赖均不变。
+
+### 新增
+
+- **兼容 DSH 0.4.0 全系列**：`engines.dsh` 上界从 `<0.3.1-0` 抬到 `<0.4.1-0`（下界仍为
+  `>=0.2.0-rc.1`）。CI 兼容矩阵从 28 格扩到 33 格（补入 `0.3.0-rc.5`、`0.4.0-alpha.1/2/3`、
+  `0.4.0-rc.1`），`scripts/dsh-matrix.mjs` 的离线版本表同步更新，`check:matrix` 恢复全绿。
+- **开发依赖与矩阵换代规则**：`devDependencies` 切到宿主 `0.4.0-rc.1`，
+  `@deepseek-ai/cordis` 升到 `~4.3.0`、`@deepseek-ai/schemastery` 升到 `~3.21.0`。
+  `scripts/set-dsh-version.mjs` 与 `scripts/check-install.mjs` 按宿主版本补齐 4 个代际分支：
+  0.4.0-alpha.1（cordis 4.2.2-alpha.3 / schemastery 3.20.2-alpha.3，loader/include/group 1.2.2-alpha.3）、
+  0.4.0-alpha.2（4.2.2-alpha.4 / 3.20.2-alpha.4，1.2.2-alpha.4）、0.4.0-rc.1 起（4.3.0 / 3.21.0，1.3.0），
+  安装探针的 `HOST_PROVIDED` 与 cordis 内置 loader/include/group 版本同步按代际切换。
+
+### 变更
+
+- **`peerDependencies` 改为跨代际区间**：原先写死 `cordis ~4.1.0` / `schemastery ~3.19.0`，
+  在 cordis 4.2/4.3、schemastery 3.20/3.21 的宿主上 `pnpm install` 会报 peer 不匹配。
+  现改为 `>=4.1.0 <5.0.0 || ^4.2.0-alpha.1 || ^4.2.2-alpha.1` 与
+  `>=3.19.0 <4.0.0 || ^3.20.0-alpha.1 || ^3.20.2-alpha.1`（多段并集覆盖预发布代际），
+  仅作 npm/pnpm 侧声明，宿主版本闸仍由 `engines.dsh` 单独决定。
+
+### 修复
+
+- **按宿主规范迁移 `MessageSourceMap` 类型合并点**（升级指南
+  `v0.4.0-alpha.3/llm-type-map-declarations`）：`src/prompt/notice.ts` 原先合并到
+  `@deepseek-ai/dsh-llm` 包根，0.4.0-alpha.3 起宿主改在 `@deepseek-ai/dsh-llm/types` 合并，
+  两处同时存在时 TypeScript 会静默丢弃其中一组。现已改到 `/types` 并加 `import type {}`，
+  在 0.2.0-rc.1 到 0.4.0-rc.1 全区间类型检查通过。
+- **设置面板与命令读不到外部改档**：`src/plugin.ts` 原先监听 `settings/updated`，但宿主
+  `dsh-settings` 从 0.2.0 起只发 `settings/document-updated`，`settings/updated` 在整个宿主
+  代码里零处发出——监听器从未触发过，面板只靠轮询兜底。现改为监听 `settings/document-updated`。
+- **`loader/volatile-update` 监听挂错上下文**：宿主把这条事件限定派发给插件自己的 fiber，
+  原先挂在 `ctx.inject(['settings'], …)` 子 fiber 上会被过滤掉。现移到插件主 `ctx` 上监听。
+  `test/config-wiring.test.mjs` 改为按真实事件名与真实派发规则断言（修复前两条用例均失败，
+  修复后全过）。测试总数 333 → 334。
+
 ## [0.5.6] - 2026-12-19
 
 补丁版。把 CI 拉回全绿：补上宿主新发的三个 0.3.0 候选版本，并修掉最后一格

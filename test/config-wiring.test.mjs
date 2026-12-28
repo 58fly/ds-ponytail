@@ -7,7 +7,8 @@
  *
  * - `ctx.inject(['settings'], …)` 在服务缺席时到底会不会起子 fiber；
  * - `runtimeOf()` 的键到底是不是插件自己的 ctx（而不是根 ctx）；
- * - 监听的 `settings/updated` / `loader/volatile-update` 是否真的收到广播；
+ * - 监听的 `settings/document-updated` 是否真的收到广播；`loader/volatile-update`
+ *   只派发给插件自己的 fiber，也必须收到；
  * - 卸载后监听是否真的断开（否则热重载会积累幽灵监听）。
  */
 import assert from 'node:assert/strict';
@@ -131,7 +132,7 @@ test('settings 到位后，档位从 describe 的 user 投影读出来', async (
   await ctx.fiber.dispose();
 });
 
-test('settings/updated 广播触发重读，面板不靠轮询', async () => {
+test('settings/document-updated 广播触发重读，面板不靠轮询', async () => {
   const { ctx, state } = await bootHost({ patchMode: 'lite' });
   const fiber = await ctx.plugin(Ponytail);
   await settle();
@@ -140,7 +141,7 @@ test('settings/updated 广播触发重读，面板不靠轮询', async () => {
   const before = state.describeCalls;
 
   state.patchMode = 'ultra';
-  ctx.emit('settings/updated', 'ds-ponytail');
+  ctx.emit('settings/document-updated', 'ds-ponytail', 1);
   await settle();
 
   assert.ok(state.describeCalls > before, '收到广播必须重新 describe');
@@ -153,6 +154,8 @@ test('settings/updated 广播触发重读，面板不靠轮询', async () => {
 test('loader/volatile-update 广播也触发重读', async () => {
   // 这条事件是 volatile 字段原地更新的唯一信号，而且它的参数只是键路径，
   // 不含值——所以监听器只能「重读一次」，不能从参数推。
+  // 宿主只把这条事件派发给插件自己的 fiber（filter 命中 owner.fiber === fiber），
+  // 不是全树广播；所以测试也按宿主的方式派发，而不是从根 ctx.emit。
   const { ctx, state } = await bootHost({ patchMode: 'lite' });
   const fiber = await ctx.plugin(Ponytail);
   await settle();
@@ -160,7 +163,9 @@ test('loader/volatile-update 广播也触发重读', async () => {
   const before = state.describeCalls;
 
   state.patchMode = 'off';
-  ctx.emit('loader/volatile-update', [['defaultMode']]);
+  const self = Object.create(fiber.ctx);
+  self[Context.filter] = (owner) => owner.fiber === fiber;
+  fiber.ctx.emit(self, 'loader/volatile-update', [['defaultMode']]);
   await settle();
 
   assert.ok(state.describeCalls > before);
@@ -207,8 +212,10 @@ test('卸载后监听真的断开，广播不再触达（热重载不积幽灵�
   await settle();
 
   const before = state.describeCalls;
-  ctx.emit('settings/updated', 'ds-ponytail');
-  ctx.emit('loader/volatile-update', [['defaultMode']]);
+  ctx.emit('settings/document-updated', 'ds-ponytail', 1);
+  const self = Object.create(fiber.ctx);
+  self[Context.filter] = (owner) => owner.fiber === fiber;
+  fiber.ctx.emit(self, 'loader/volatile-update', [['defaultMode']]);
   await settle();
   assert.equal(state.describeCalls, before, '卸载后不得再 describe');
 

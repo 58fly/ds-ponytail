@@ -28,7 +28,10 @@ if (typeof target !== 'string' || target.trim() === '') {
 /**
  * cordis / schemastery 与 dsh 同源，但版本序列独立：
  * - dsh 0.2.3-alpha.1 之前是 cordis ~4.1.0 / schemastery ~3.19.0；
- * - 从 0.2.3-alpha.1 起（含整个 0.3.x）是 cordis ~4.2.0 / schemastery ~3.20.0。
+ * - 从 0.2.3-alpha.1 起（含整个 0.3.x）是 cordis ~4.2.0 / schemastery ~3.20.0；
+ * - 0.4.0-alpha.1 起宿主把 cordis 抬到 4.2.2-alpha.3 / schemastery 3.20.2-alpha.3；
+ * - 0.4.0-alpha.2 起是 cordis ~4.2.2-alpha.4 / schemastery ~3.20.2-alpha.4；
+ * - 0.4.0-rc.1 起是 cordis ~4.3.0 / schemastery ~3.21.0。
  * 矩阵切到新宿主时这两个 devDependency 必须跟着换代，否则会出现
  * "dsh 0.2.3-alpha.1 + cordis 4.1" 的混装：dsh-typert-protocol@0.2.3-alpha.1
  * 源码依赖 cordis 4.2 才有的 Context.root 符号，在 4.1 下构造 CommandRuntime
@@ -60,9 +63,25 @@ function compareSemver(a, b) {
   return 0;
 }
 
-const newGeneration = compareSemver(target, '0.2.3-alpha.1') >= 0;
-const CORDIS_VERSION = newGeneration ? '~4.2.0' : '~4.1.0';
-const SCHEMASTERY_VERSION = newGeneration ? '~3.20.0' : '~3.19.0';
+function generationOf(version) {
+  if (compareSemver(version, '0.4.0-rc.1') >= 0) {
+    return { cordis: '~4.3.0', schemastery: '~3.21.0' };
+  }
+  if (compareSemver(version, '0.4.0-alpha.2') >= 0) {
+    return { cordis: '~4.2.2-alpha.4', schemastery: '~3.20.2-alpha.4' };
+  }
+  if (compareSemver(version, '0.4.0-alpha.1') >= 0) {
+    return { cordis: '~4.2.2-alpha.3', schemastery: '~3.20.2-alpha.3' };
+  }
+  if (compareSemver(version, '0.2.3-alpha.1') >= 0) {
+    return { cordis: '~4.2.0', schemastery: '~3.20.0' };
+  }
+  return { cordis: '~4.1.0', schemastery: '~3.19.0' };
+}
+
+const generation = generationOf(target);
+const CORDIS_VERSION = generation.cordis;
+const SCHEMASTERY_VERSION = generation.schemastery;
 
 const manifestPath = join(root, 'package.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
